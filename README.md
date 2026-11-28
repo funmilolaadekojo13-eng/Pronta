@@ -143,7 +143,7 @@ docs/                     proposal, impact assessment, pitch deck
 
 ## Team
 
-**Team Pronta**
+**Team Outliers**
 
 - Adekojo Oluwafunmilola, team lead and researcher
 - Olatoye Alfred, head of operations
