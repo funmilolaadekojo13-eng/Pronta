@@ -1,0 +1,19 @@
+item_id,name,unit,unit_cost_ngn,shelf_life_m,phc_base,sec_mult,season,programme_push,unit_weight_g,cold_chain
+ACT,Artemether-lumefantrine 20/120 mg,pack of 24 tabs,2500,24,90,3,malaria,True,35,False
+RDT,Malaria rapid diagnostic test,test kit,800,18,160,3,malaria,True,30,False
+AMOX,Amoxicillin 500 mg,course (21 caps),1500,36,110,3,resp,False,25,False
+PARA,Paracetamol 500 mg,card of 10,200,36,450,3,flat,False,8,False
+ORS,Oral rehydration salts,sachet,200,24,180,3,diarrhoea,True,25,False
+ZINC,Zinc sulfate 20 mg,card of 10,500,24,150,3,diarrhoea,True,8,False
+OXY,Oxytocin 10 IU,ampoule,600,18,35,6,flat,True,6,True
+MGSO4,Magnesium sulfate 50%,ampoule,900,36,6,10,flat,False,15,False
+MISO,Misoprostol 200 mcg,tablet,400,24,30,5,flat,True,1,False
+FEFO,Ferrous sulfate + folic acid,pack of 30 tabs,400,36,220,3,flat,True,25,False
+AMLO,Amlodipine 5 mg,pack of 30 tabs,1200,36,70,4,flat,False,15,False
+METF,Metformin 500 mg,pack of 30 tabs,1000,36,60,4,flat,False,25,False
+CEFT,Ceftriaxone 1 g,vial,1500,24,15,10,flat,False,15,False
+DMPA,Medroxyprogesterone 150 mg inj.,vial,1000,36,55,3,flat,True,10,False
+CHLX,Chlorhexidine 7.1% gel,tube,1200,24,20,3,flat,True,35,False
+SALB,Salbutamol inhaler,inhaler,4500,24,8,4,resp,False,60,False
+INS,Soluble insulin 10 ml,vial,9000,24,3,8,flat,False,25,True
+GLOV,Examination gloves,box of 100,7500,48,12,6,flat,False,600,False

@@ -1,0 +1,114 @@
+{
+  "accuracy": {
+    "wape_ml": 0.3700821790282852,
+    "wape_naive": 0.4166772884246797,
+    "improvement": 0.11182541187343165
+  },
+  "insights": {
+    "expired_value_24m": 53400700.0,
+    "expired_push_share": 0.7237732838708106,
+    "top_expired_items": [
+      {
+        "item": "Artemether-lumefantrine 20/120 mg",
+        "value": 20920000.0
+      },
+      {
+        "item": "Malaria rapid diagnostic test",
+        "value": 9415200.0
+      },
+      {
+        "item": "Zinc sulfate 20 mg",
+        "value": 4857000.0
+      },
+      {
+        "item": "Oxytocin 10 IU",
+        "value": 3491400.0
+      },
+      {
+        "item": "Ferrous sulfate + folic acid",
+        "value": 3222800.0
+      }
+    ],
+    "stockout_share": 0.1476273148148148,
+    "unmet_value_24m": 310387400.0,
+    "unmet_units_24m": 417190.0,
+    "expiry_events": 355,
+    "expiry_with_nearby_stockout_share": 0.752112676056338,
+    "facility_months_with_expiry": 282,
+    "facility_months_expiry_and_stockout_share": 0.8439716312056738,
+    "dispensing_understates_demand_by": 0.1423224704661855,
+    "act_rainy_vs_dry_demand": 0.6852071324678124,
+    "act_stockout_share_rainy": 0.278125,
+    "act_stockout_share_dry": 0.0875
+  },
+  "scenarios": {
+    "Current practice": {
+      "expired_value": 17325200.0,
+      "expired_kg": 350.757,
+      "stockout_days": 15099.0,
+      "stockout_share": 0.18310185185185185,
+      "unmet_units": 151710.0,
+      "unmet_value": 110071300.0,
+      "dispensed_units": 651416.0,
+      "service_level": 0.8111006243105067,
+      "procured_value": 478121700.0,
+      "closing_stock_value": 257681400.0,
+      "transfers": 0,
+      "trips": 0,
+      "courier_cost": 0.0,
+      "courier_km": 0.0,
+      "transferred_value": 0.0
+    },
+    "Pronta": {
+      "expired_value": 2722400.0,
+      "expired_kg": 52.36,
+      "stockout_days": 8015.0,
+      "stockout_share": 0.1375,
+      "unmet_units": 100797.0,
+      "unmet_value": 67403300.0,
+      "dispensed_units": 702329.0,
+      "service_level": 0.8744941640539592,
+      "procured_value": 376026500.0,
+      "closing_stock_value": 127521000.0,
+      "transfers": 421,
+      "trips": 388,
+      "courier_cost": 1692865.0,
+      "courier_km": 4584.799999999999,
+      "transferred_value": 51977600.0
+    },
+    "Pronta, orders only": {
+      "expired_value": 17313200.0,
+      "expired_kg": 350.637,
+      "stockout_days": 12147.0,
+      "stockout_share": 0.16666666666666666,
+      "unmet_units": 137257.0,
+      "unmet_value": 99037400.0,
+      "dispensed_units": 665869.0,
+      "service_level": 0.829096555210515,
+      "procured_value": 374384400.0,
+      "closing_stock_value": 142922200.0,
+      "transfers": 0,
+      "trips": 0,
+      "courier_cost": 0.0,
+      "courier_km": 0.0,
+      "transferred_value": 0.0
+    },
+    "Pronta, forecasts 30% noisier": {
+      "expired_value": 2551900.0,
+      "expired_kg": 57.036,
+      "stockout_days": 7853.0,
+      "stockout_share": 0.13240740740740742,
+      "unmet_units": 100330.0,
+      "unmet_value": 65443300.0,
+      "dispensed_units": 702796.0,
+      "service_level": 0.8750756419291618,
+      "procured_value": 384173900.0,
+      "closing_stock_value": 133878900.0,
+      "transfers": 465,
+      "trips": 429,
+      "courier_cost": 1866895.0,
+      "courier_km": 5044.700000000001,
+      "transferred_value": 61125800.0
+    }
+  }
+}
