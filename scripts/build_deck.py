@@ -220,7 +220,7 @@ def slides():
 <div class="k">The problem</div>
 <h1>The medicine exists. It&rsquo;s on the wrong shelf.</h1>
 <div class="row" style="margin-top:30px">
-<div class="col card c-w" style="flex:1.3;border-left:10px solid {PETROL}"><div class="lbl tp">A Monday in Alimosho &middot; illustrative</div>
+<div class="col card c-w" style="flex:1.3;border-left:10px solid {PETROL}"><div class="lbl tp">A Monday in Shomolu &middot; illustrative</div>
 <p class="quote" style="font-size:31px;line-height:1.4;margin-top:16px;color:{NAVY}">&ldquo;A PHC pharmacist counts 450 packs of antimalarials that expire in February. Three kilometres away, the hospital ran out on Saturday. Its patients are sent to buy them at <b class="tp">{N}3,000 to {N}8,500 a pack</b>. Neither facility knows about the other.&rdquo;</p></div>
 <div class="col" style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
 <div class="card c-m"><div class="lbl">Who</div><p class="cap">Pharmacists and store officers in 325 Lagos PHCs and 34 public hospitals</p></div>
@@ -267,8 +267,8 @@ def slides():
     out.append(frame(5, f"""
 <div class="k">The product</div>
 <h1>One clear decision per card.</h1>
-<p class="lead">Each month Pronta lists the moves worth making, highest value first. This is one of them, straight from the live dashboard.</p>
-<img class="shot" src="{img('move_card_1.png')}" style="margin-top:38px">
+<p class="lead">Each month Pronta lists the moves worth making, highest value first. This one, from the pilot area, is straight from the live dashboard.</p>
+<img class="shot" src="{img('move_card_cluster.png')}" style="margin-top:38px">
 <div class="row" style="margin-top:40px;gap:24px">
 {step(1, 'What and where', 'From which clinic to which, how much, how far, and what it is worth against the courier cost', 'c-d')}
 {step(2, 'Why', 'A plain sentence a pharmacist can check: when it expires, who runs short, how many days it covers', 'c-p')}
@@ -355,7 +355,7 @@ def slides():
 <div class="col">
 <div style="margin-bottom:30px"><div class="lbl tb">TAM &middot; 30,000+</div><p class="cap" style="color:{NAVY}">public primary health centres in Nigeria</p></div>
 <div style="margin-bottom:30px"><div class="lbl tp">SAM &middot; 359</div><p class="cap" style="color:{NAVY}">public facilities in Lagos: 325 PHCs and 34 secondary and tertiary hospitals</p></div>
-<div style="margin-bottom:36px"><div class="lbl tn">SOM &middot; 12</div><p class="cap" style="color:{NAVY}">facilities in a 3-month pilot (Alimosho, Ikeja, Oshodi-Isolo), then all 359</p></div>
+<div style="margin-bottom:36px"><div class="lbl tn">SOM &middot; 12</div><p class="cap" style="color:{NAVY}">facilities in a 3-month pilot (Shomolu, Mushin, Kosofe), then all 359</p></div>
 <div class="card c-w"><p style="font-size:25px;color:{NAVY}">If our simulated results held across Lagos: about <b class="tp">{N}{lagos_value/1e9:.1f}bn a year</b> in procurement avoided.</p><p class="note" style="margin-top:8px">Simulated saving a year: {N}{SAVE_PHC_YR/1e6:,.1f}m per PHC &times; 325, plus {N}{SAVE_HOSP_YR/1e6:,.1f}m per hospital &times; 34</p></div></div></div>""",
         "Sources: NPHCDA Executive Director, Premium Times 2026 (30,000+ PHCs); Lagos Commissioner for Health via The Guardian and Vanguard, 2026 (325 PHCs, 34 hospitals)."))
 
@@ -405,7 +405,7 @@ def slides():
     out.append(frame(12, f"""
 <div class="k">The ask</div>
 <h1>A 3-month pilot with Lagos State.</h1>
-<p class="lead">12 facilities in Alimosho, Ikeja and Oshodi-Isolo. Access to the stock reports they already send. One logistics officer&rsquo;s time each month.</p>
+<p class="lead">12 facilities in Shomolu and its two nearest neighbours, Mushin and Kosofe. Access to the stock reports they already send. One logistics officer&rsquo;s time each month.</p>
 <div style="margin-top:44px;max-width:1500px">
 <div class="lbl ta" style="margin-bottom:14px">What the pilot will measure</div>
 <div class="bar" style="width:100%;background:{AQUA};color:{NAVY}"><span>Expired stock value</span><span>&minus;50%</span></div>

@@ -337,7 +337,7 @@
       "<p>The simulation reproduces mechanisms reported in Nigerian supply-chain studies: ordering by habit rather than consumption, unrequested short-dated programme deliveries, whole-carton supply, supplier shortfalls, rainy-season demand, and disruptions such as strikes. Pronta's model only sees what a real system records; true patient demand is used only to score the results.</p>" +
       "<p>The forecasting approach is also <b>tested on real dispensing data</b>: monthly sales of 8 medicine groups from one pharmacy, 2014 to 2019 (Kaggle \"Pharma sales data\", CC BY-NC 4.0). See the Impact page.</p>" +
       '<p class="small muted">Prices are illustrative 2026 naira unit costs. Results are estimates to validate on real LMIS data in a pilot.</p></div></div>' +
-      '<div class="card mt"><h2>Next step: a 3-month pilot</h2><p>One LGA cluster (for example Alimosho, Ikeja and Oshodi-Isolo, 12 facilities) with the state logistics unit, using existing LMIS reports. Measures: expired value, stockout days, share of demand met and procurement spend, against the same months last year.</p></div>';
+      '<div class="card mt"><h2>Next step: a 3-month pilot</h2><p>One LGA cluster (Shomolu with its nearest neighbours Mushin and Kosofe, 12 facilities) with the state logistics unit, using existing LMIS reports. Measures: expired value, stockout days, share of demand met and procurement spend, against the same months last year.</p></div>';
   }
 
   // ------------------------------------------------------------ routing and events
