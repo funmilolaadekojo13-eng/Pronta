@@ -1,10 +1,15 @@
 {
-  "team_name": "Team Name",
+  "team_name": "Team Pronta",
   "members": [
-    "Member One",
-    "Member Two",
-    "Member Three"
+    "Adekojo Oluwafunmilola",
+    "Olatoye Alfred",
+    "Mariam Micheal"
   ],
   "live_link": "pronta-seven.vercel.app",
-  "repo_link": "github.com/funmilolaadekojo13-eng/Pronta"
+  "repo_link": "github.com/funmilolaadekojo13-eng/Pronta",
+  "roles": [
+    "Team lead and researcher",
+    "Head of operations",
+    "Logistics"
+  ]
 }

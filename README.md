@@ -140,7 +140,11 @@ docs/                     proposal, impact assessment, pitch deck
 
 ## Team
 
-TEAM_NAME_HERE: MEMBER_1, MEMBER_2, MEMBER_3
+**Team Pronta**
+
+- Adekojo Oluwafunmilola, team lead and researcher
+- Olatoye Alfred, head of operations
+- Mariam Micheal, logistics
 
 ## License
 

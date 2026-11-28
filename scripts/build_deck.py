@@ -17,6 +17,7 @@ INS = S["insights"]; ACC = S["accuracy"]
 import csv as _csv
 _tr = sorted(_csv.DictReader(open(os.path.join(ROOT, "data", "processed", "dec2026_transfers.csv"))), key=lambda r: -float(r["value_ngn"]))
 EXAMPLE = _tr[0]["explanation"]
+MEMBERS_HTML = "".join(f'<span class="mem">{n}<i>{r}</i></span>' for n, r in zip(TEAM["members"], TEAM.get("roles", [""] * len(TEAM["members"]))))
 
 
 def m(x, d=1):
@@ -91,7 +92,9 @@ p,li{font-size:27px;line-height:1.45;color:#2b3c38}
 .logo{display:flex;align-items:center;gap:18px;font-size:44px;font-weight:780;letter-spacing:-.02em;margin-bottom:90px}
 .logo svg{width:68px;height:68px}
 .team{position:absolute;left:110px;bottom:84px;font-size:27px;color:#e8f4f1}
-.team b{display:block;font-size:34px;color:#fff;margin-bottom:6px}
+.team b{display:block;font-size:34px;color:#fff;margin-bottom:14px}
+.team .mem{display:inline-block;margin-right:48px;font-size:28px;color:#fff;font-weight:600}
+.team .mem i{display:block;font-style:normal;font-weight:400;font-size:21px;color:#9fd8ce;margin-top:2px}
 .tags{position:absolute;right:110px;bottom:90px;text-align:right;font-size:24px;color:#9fd8ce;line-height:1.6}
 .steps{display:flex;gap:22px;margin-top:20px}
 .step{flex:1;background:#fff;border:1px solid #e2e6e2;border-radius:22px;padding:30px 28px;position:relative}
@@ -138,7 +141,7 @@ def slides():
 <div class="kicker">10Alytics Global Hackathon 2026 · SDG 12 · Health track</div>
 <h1>The right medicine, ready where it's needed.</h1>
 <p class="lead">Pronta stops medicines expiring on one shelf while a clinic a few kilometres away has run out, and stops facilities buying what they will not use.</p>
-<div class="team"><b>{TEAM['team_name']}</b>{' · '.join(TEAM['members'])}</div>
+<div class="team"><b>{TEAM['team_name']}</b>{MEMBERS_HTML}</div>
 <div class="tags">SDG 12.2 Efficient use of resources<br>SDG 12.5 Less waste generated</div></section>""")
     # 2 problem
     s.append(f"""<section class="slide"><div class="kicker">The problem</div>
