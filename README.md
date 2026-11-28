@@ -141,6 +141,22 @@ docs/                     proposal, impact assessment, pitch deck
 - Abdulkadir R et al. (2024). *Assessing performance using maturity model: public health supply chains in Nigeria.* JHLSCM 14(1). https://emerald.com/insight/content/doi/10.1108/JHLSCM-05-2022-0053/full/html
 - Disposal of expired medicines in Anambra State, Nigeria (2019). https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6469121/
 
+## Existing solutions and where Pronta fits
+
+| Tool | What it does | Source |
+|---|---|---|
+| NHLMIS | Nigeria's national logistics system; stock visibility for HIV, malaria, family planning, TB and maternal and child health | UNFPA Nigeria (2018 launch); Field Supply, TechNet-21 (2021) |
+| OpenLMIS | Vaccine logistics across Nigeria's 835 vaccine cold stores | VillageReach (Aug 2026) |
+| LoMIS (eHealth Africa) | Offline mobile stock reporting and delivery planning for last-mile facilities | lomis.ehealthafrica.org |
+| DHIS2 | National health information platform since 2010; immunisation logistics added | dhis2.org |
+| mPharma | Vendor-managed inventory; forecasting and redistribution of slow-moving drugs in its own pharmacy network | mPharma blog |
+| Shelf Life (Field Intelligence) | Forecasting, supply and pay-as-you-sell stock for 700+ community pharmacies | TechCrunch (Jul 2021) |
+| DrugStoc | Online procurement and distribution for licensed providers | Africa Business Heroes; TechCrunch (2021) |
+| Remedial Health | Vetted medicine supply plus sales and inventory tools for pharmacies | Techpoint |
+| Zipline, LifeBank | Delivery of medical products (drones in Kaduna, Cross River, Bayelsa; blood and essential products) | Techpoint (2026); TechCabal (Mar 2025) |
+
+Government systems show stock, private platforms decide for the pharmacies they serve, and logistics firms deliver. Pronta adds the decision step for public clinics: what to move, where, whether it is worth the trip, and what not to order. It reads the stock reports clinics already send (mSupply already exchanges stock and orders with NHLMIS automatically) rather than replacing them.
+
 ## Team
 
 **Team Outliers**
