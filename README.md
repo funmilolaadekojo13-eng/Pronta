@@ -157,6 +157,15 @@ docs/                     proposal, impact assessment, pitch deck
 
 Government systems show stock, private platforms decide for the pharmacies they serve, and logistics firms deliver. Pronta adds the decision step for public clinics: what to move, where, whether it is worth the trip, and what not to order. It reads the stock reports clinics already send (mSupply already exchanges stock and orders with NHLMIS automatically) rather than replacing them.
 
+## Proposed pricing
+
+| | Price (proposed) | Simulated saving a year | Return |
+|---|---|---|---|
+| PHC | ₦50,000 a month (about $37) | ₦3.5m | about 6x |
+| Secondary or tertiary hospital | ₦150,000 a month (about $110) | ₦9.8m | about 5x |
+
+Plus ₦200,000 one-time setup per facility (training and the first stock count), waived in the pilot. For comparison, Lagos clinics pay ₦30,000 to ₦120,000 a month for health software in 2026 (DokiTab listing on GoodFirms; Kolonell), and mSupply charges $16 to $25 per store per month for support alone (mSupply pricing page). All 359 Lagos public facilities would come to about ₦256m a year. Savings by facility type come from `scripts/price_check.py`, which replays the six-month backtest and writes `data/processed/saving_by_facility_type.csv`. Exchange rate: ₦1,358 per US dollar (CBN, 17 Nov 2026).
+
 ## Team
 
 **Team Outliers**

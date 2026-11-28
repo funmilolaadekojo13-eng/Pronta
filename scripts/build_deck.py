@@ -35,10 +35,16 @@ MUTED = "#6E8794"
 LINE = "#D6E3E8"
 N = "&#8358;"
 
-# simulated per-facility annual procurement saving (six-month replay, 40 facilities, doubled)
-SAVE_PER_FAC_YR = (C0["procured_value"] - P["procured_value"]) / 40 * 2
-PRICE_PER_FAC_MO = 15000          # proposed subscription
-LAGOS_FACILITIES = 325 + 34       # PHCs + secondary/tertiary public facilities
+# price, set against the simulated saving per facility type (scripts/price_check.py)
+SAV = {r["ftype"]: float(r["saving_per_facility_year"])
+       for r in csv.DictReader(open(os.path.join(ROOT, "data", "processed", "saving_by_facility_type.csv")))}
+SAVE_PHC_YR, SAVE_HOSP_YR = SAV["PHC"], SAV["Secondary"]
+PRICE_PHC_MO = 50000              # proposed, per PHC per month
+PRICE_HOSP_MO = 150000            # proposed, per secondary/tertiary hospital per month
+SETUP_FEE = 200000                # proposed one-time onboarding per facility, waived in the pilot
+FX = 1358                         # NGN per USD, CBN NFEM close 17 Nov 2026
+LAGOS_PHC, LAGOS_HOSP = 325, 34
+LAGOS_FACILITIES = LAGOS_PHC + LAGOS_HOSP
 
 
 def m(x, d=1):
@@ -192,7 +198,9 @@ def frame(n, body, src="", hero=False):
 
 def slides():
     out = []
-    names = "".join(f'<div style="margin-right:56px;font-size:28px;font-weight:700">{n}</div>' for n in TEAM["members"])
+    names = "".join(f'<div style="margin-right:56px"><div style="font-size:28px;font-weight:700">{n}</div>'
+                    f'<div class="note" style="margin-top:4px">{r}</div></div>'
+                    for n, r in zip(TEAM["members"], TEAM["roles"]))
 
     # 01 cover / hook (rules: team name and all member names on the title slide)
     out.append(frame(1, f"""
@@ -335,7 +343,7 @@ def slides():
         "Real data: &ldquo;Pharma sales data&rdquo;, M. Zdravkovi&#263;, Kaggle (CC BY-NC 4.0). Simulated: our test network of 40 fictional facilities in 10 Lagos LGAs, used because facility stock data is not public. The pilot measures it on real Lagos data."))
 
     # 09 market
-    lagos_value = SAVE_PER_FAC_YR * LAGOS_FACILITIES
+    lagos_value = SAVE_PHC_YR * LAGOS_PHC + SAVE_HOSP_YR * LAGOS_HOSP
     out.append(frame(9, f"""
 <div class="k">The market</div>
 <h1>Start with Lagos. Built for every state.</h1>
@@ -348,24 +356,33 @@ def slides():
 <div style="margin-bottom:30px"><div class="lbl tb">TAM &middot; 30,000+</div><p class="cap" style="color:{NAVY}">public primary health centres in Nigeria</p></div>
 <div style="margin-bottom:30px"><div class="lbl tp">SAM &middot; 359</div><p class="cap" style="color:{NAVY}">public facilities in Lagos: 325 PHCs and 34 secondary and tertiary hospitals</p></div>
 <div style="margin-bottom:36px"><div class="lbl tn">SOM &middot; 12</div><p class="cap" style="color:{NAVY}">facilities in a 3-month pilot (Alimosho, Ikeja, Oshodi-Isolo), then all 359</p></div>
-<div class="card c-w"><p style="font-size:25px;color:{NAVY}">If our simulated results held across Lagos: about <b class="tp">{N}{lagos_value/1e9:.1f}bn a year</b> in procurement avoided.</p><p class="note" style="margin-top:8px">{N}{SAVE_PER_FAC_YR/1e6:,.1f}m per facility per year in the simulated replay, &times; 359 facilities</p></div></div></div>""",
+<div class="card c-w"><p style="font-size:25px;color:{NAVY}">If our simulated results held across Lagos: about <b class="tp">{N}{lagos_value/1e9:.1f}bn a year</b> in procurement avoided.</p><p class="note" style="margin-top:8px">Simulated saving a year: {N}{SAVE_PHC_YR/1e6:,.1f}m per PHC &times; 325, plus {N}{SAVE_HOSP_YR/1e6:,.1f}m per hospital &times; 34</p></div></div></div>""",
         "Sources: NPHCDA Executive Director, Premium Times 2026 (30,000+ PHCs); Lagos Commissioner for Health via The Guardian and Vanguard, 2026 (325 PHCs, 34 hospitals)."))
 
     # 10 business model
-    ratio = SAVE_PER_FAC_YR / (PRICE_PER_FAC_MO * 12)
+    yr_phc, yr_hosp = PRICE_PHC_MO * 12, PRICE_HOSP_MO * 12
+    arr = yr_phc * LAGOS_PHC + yr_hosp * LAGOS_HOSP
+    r_phc, r_hosp = SAVE_PHC_YR / yr_phc, SAVE_HOSP_YR / yr_hosp
+    def bench(v, t):
+        return f'<div style="display:flex;gap:18px;align-items:baseline;margin-top:16px"><b style="font-size:30px;white-space:nowrap" class="tp">{v}</b><p style="font-size:23px;line-height:1.3">{t}</p></div>'
     out.append(frame(10, f"""
 <div class="k">Business model</div>
-<h1>The state pays a little. It saves a lot.</h1>
-<div class="row" style="margin-top:34px">
-<div class="col card c-d" style="min-height:300px"><div class="lbl">Who pays</div><p class="cap" style="font-size:26px">State Ministry of Health and PHC Board logistics unit; programme partners funding commodities</p></div>
-<div class="col card c-w" style="min-height:300px"><div class="lbl tp">What for</div><p class="cap" style="font-size:26px">Monthly transfer and order plans, the dashboard, WhatsApp notes and support</p></div>
-<div class="col card c-p" style="min-height:300px"><div class="lbl">How much</div><p class="cap" style="font-size:26px"><b style="color:#fff">{N}{PRICE_PER_FAC_MO:,}</b> per facility per month (proposed)</p></div>
-<div class="col card c-m" style="min-height:300px"><div class="lbl">How often</div><p class="cap" style="font-size:26px">Annual contract after a free 3-month pilot</p></div></div>
-<div class="row" style="margin-top:28px;align-items:stretch">
-<div class="col card c-w" style="min-height:280px"><div class="big tp" style="font-size:110px">{ratio:.0f}&times;</div><p class="cap">simulated saving per facility ({N}{SAVE_PER_FAC_YR/1e6:,.1f}m a year) against its cost ({N}{PRICE_PER_FAC_MO*12/1e3:,.0f}k a year)</p></div>
-<div class="col card c-w" style="min-height:280px"><div class="big tn" style="font-size:110px">{N}{PRICE_PER_FAC_MO*12*LAGOS_FACILITIES/1e6:,.0f}m</div><p class="cap">a year if all 359 Lagos public facilities subscribe</p></div>
-<div class="col card c-w" style="min-height:280px"><div class="big tb" style="font-size:110px">{N}0</div><p class="cap">per-use AI cost: the forecast runs inside Pronta, not on a paid API</p></div></div>""",
-        "Saving per facility comes from the simulated six-month replay, doubled to a year. The price is our proposal, to be tested in the pilot."))
+<h1>The state pays for Pronta out of what it saves.</h1>
+<div class="row" style="margin-top:26px;align-items:stretch">
+<div class="col card c-d" style="flex:1.05"><div class="lbl">Price (proposed)</div>
+<div style="margin-top:18px"><span class="mid">{N}{PRICE_PHC_MO:,}</span><p class="cap" style="margin-top:6px">per PHC per month &middot; about ${PRICE_PHC_MO/FX:,.0f}</p></div>
+<div style="margin-top:20px"><span class="mid">{N}{PRICE_HOSP_MO:,}</span><p class="cap" style="margin-top:6px">per hospital per month &middot; about ${PRICE_HOSP_MO/FX:,.0f}</p></div>
+<p class="cap" style="margin-top:20px;color:{AQUA}">+ {N}{SETUP_FEE:,} one-time setup per facility (training, first stock count), waived in the pilot</p></div>
+<div class="col card c-w" style="flex:1.25"><div class="lbl tp">Why this price</div>
+{bench(f'{N}30k&ndash;120k', 'a month: what Lagos clinics pay for health software in 2026')}
+{bench('$16&ndash;25', 'per store per month: mSupply&rsquo;s support fee for stock software alone')}
+{bench('Under 20%', f'of the simulated saving: a PHC saves about {N}{SAVE_PHC_YR/1e6:.1f}m a year, a hospital about {N}{SAVE_HOSP_YR/1e6:.1f}m')}</div>
+<div class="col card c-m" style="flex:.9"><div class="lbl">Who pays, how often</div><p class="cap" style="font-size:25px">Lagos State Ministry of Health and PHC Board logistics unit; programme partners that fund commodities.</p><p class="cap" style="font-size:25px">Annual contract after a free 3-month pilot.</p></div></div>
+<div class="row" style="margin-top:24px;align-items:stretch">
+<div class="col card c-w"><div class="big tp" style="font-size:96px">{min(r_phc, r_hosp):.0f}&ndash;{max(r_phc, r_hosp):.0f}&times;</div><p class="cap">return on the fee in the simulation ({N}{SAVE_PHC_YR/1e6:.1f}m saved for {N}{yr_phc/1e3:,.0f}k per PHC; {N}{SAVE_HOSP_YR/1e6:.1f}m for {N}{yr_hosp/1e6:.1f}m per hospital)</p></div>
+<div class="col card c-w"><div class="big tn" style="font-size:96px">{N}{arr/1e6:,.0f}m</div><p class="cap">a year if all 359 Lagos public facilities subscribe (about ${arr/FX/1e3:,.0f}k), plus {N}{SETUP_FEE*LAGOS_FACILITIES/1e6:,.0f}m one-time setup</p></div>
+<div class="col card c-w"><div class="big tb" style="font-size:96px">{N}0</div><p class="cap">per-use AI cost: the forecast runs inside Pronta, not on a paid API</p></div></div>""",
+        f"Sources: DokiTab listing on GoodFirms ({N}30,000 a month plan); Kolonell, 2026 (Lagos health SaaS {N}40,000&ndash;120,000 a month); mSupply pricing page; CBN rate {N}1,358 per $ (17 Nov 2026, TechEconomy). Savings: our simulated six-month replay, doubled to a year. Prices are our proposal, to be tested in the pilot."))
 
     # 11 go-to-market
     def bub(bg, fg, t, d, pc_="#3E5663"):
