@@ -65,10 +65,11 @@ def make_chart():
     import sys
     sys.path.insert(0, os.path.join(ROOT, "src"))
     from pronta.real_validation import load
-    for f in os.listdir("/usr/share/fonts/truetype/google-fonts/ofl/dmsans"):
-        if f.endswith(".ttf"):
-            font_manager.fontManager.addfont(os.path.join("/usr/share/fonts/truetype/google-fonts/ofl/dmsans", f))
-    plt.rcParams["font.family"] = "DM Sans"
+    for d in ("/usr/share/fonts/truetype/crosextra",):
+        for f in os.listdir(d):
+            if f.startswith("Caladea"):
+                font_manager.fontManager.addfont(os.path.join(d, f))
+    plt.rcParams["font.family"] = "Caladea"
     df, _ = load(os.path.join(ROOT, "data", "real", "salesmonthly.csv"), os.path.join(ROOT, "data", "real", "salesdaily.csv"))
     df = df.set_index(pd.to_datetime(df["datum"]))
     act = df["N02BE"][df.index >= "2016-07-01"]
@@ -84,12 +85,12 @@ def make_chart():
     for sp in ["top", "right", "left"]:
         ax.spines[sp].set_visible(False)
     ax.spines["bottom"].set_color(LINE)
-    ax.tick_params(colors=MUTED, labelsize=10, length=0)
+    ax.tick_params(colors=MUTED, labelsize=11, length=0)
     ax.grid(axis="y", color="#EAF0F3", lw=1)
     ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
     ax.set_ylabel("units sold per month", color=MUTED, fontsize=10)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False, fontsize=11, labelcolor=NAVY)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False, fontsize=12, labelcolor=NAVY)
     fig.tight_layout()
     fig.savefig(os.path.join(DOCS, "deck_assets", "real_forecast_cool.png"), facecolor="white")
     plt.close(fig)
@@ -104,7 +105,18 @@ def network_svg(w=760, h=600, lines=40):
     py = lambda la: h - pad - (la - y0) * s_ - ((h - 2 * pad) - (y1 - y0) * s_) / 2
     idx = {f["facility_id"]: f for f in FAC}
     out = f'<svg viewBox="0 0 {w} {h}" width="100%">'
-    for k, t in enumerate(TR[:lines]):
+    chosen, seen = [], set()
+    for f in FAC:                     # each clinic's highest-value move, so every dot is joined
+        fid = f["facility_id"]
+        best = next((t for t in TR if fid in (t["src"], t["dst"])), None)
+        if best is not None and best["id"] not in seen:
+            chosen.append(best); seen.add(best["id"])
+    for t in TR:                      # then the biggest remaining moves
+        if len(chosen) >= lines:
+            break
+        if t["id"] not in seen:
+            chosen.append(t); seen.add(t["id"])
+    for k, t in enumerate(chosen):
         a, b = idx[t["src"]], idx[t["dst"]]
         out += (f'<line x1="{px(float(a["lon"])):.1f}" y1="{py(float(a["lat"])):.1f}" x2="{px(float(b["lon"])):.1f}" '
                 f'y2="{py(float(b["lat"])):.1f}" stroke="{AQUA}" stroke-width="2.4" stroke-dasharray="7 6" stroke-opacity=".9"/>')
@@ -118,13 +130,13 @@ def network_svg(w=760, h=600, lines=40):
 CSS = f"""
 @page{{size:1920px 1080px;margin:0}}
 *{{box-sizing:border-box}}
-body{{margin:0;font-family:"DM Sans",Inter,system-ui,sans-serif;color:{NAVY};-webkit-font-smoothing:antialiased}}
+body{{margin:0;font-family:Caladea,Cambria,Georgia,serif;color:{NAVY};-webkit-font-smoothing:antialiased}}
 .slide{{width:1920px;height:1080px;padding:84px 112px 100px;position:relative;overflow:hidden;page-break-after:always;background:{BG}}}
 .slide:last-child{{page-break-after:auto}}
 .hero{{color:#fff;background:radial-gradient(circle at 85% 18%,rgba(154,219,208,.22),rgba(154,219,208,0) 38%),radial-gradient(circle at 10% 110%,rgba(63,110,153,.45),rgba(63,110,153,0) 40%),linear-gradient(135deg,#0D2636 0%,#123B50 55%,#1B6470 100%)}}
-.k{{font-size:21px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:{PETROL};margin-bottom:24px}}
+.k{{font-family:"DM Sans",sans-serif;font-size:20px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:{PETROL};margin-bottom:24px}}
 .hero .k{{color:{AQUA}}}
-h1{{font-size:72px;line-height:1.06;letter-spacing:-.03em;margin:0 0 20px;font-weight:700;max-width:1680px;color:{NAVY}}}
+h1{{font-size:74px;line-height:1.06;letter-spacing:-.01em;margin:0 0 20px;font-weight:700;max-width:1680px;color:{NAVY}}}
 .hero h1{{color:#fff}}
 h2{{font-size:31px;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}}
 p{{font-size:27px;line-height:1.42;color:#3E5663;margin:0}}
@@ -133,9 +145,9 @@ p{{font-size:27px;line-height:1.42;color:#3E5663;margin:0}}
 .hero .lead{{color:#fff}}
 .brand{{position:absolute;left:112px;bottom:56px;display:flex;gap:9px}}
 .brand i{{width:18px;height:18px;border-radius:50%;display:block}}
-.pg{{position:absolute;right:112px;bottom:52px;font-size:18px;color:{MUTED};letter-spacing:.12em;font-weight:500}}
+.pg{{font-family:"DM Sans",sans-serif;position:absolute;right:112px;bottom:52px;font-size:18px;color:{MUTED};letter-spacing:.12em;font-weight:500}}
 .hero .pg{{color:rgba(255,255,255,.7)}}
-.src{{position:absolute;left:230px;right:330px;bottom:48px;font-size:16px;color:{MUTED};line-height:1.35}}
+.src{{font-family:"DM Sans",sans-serif;position:absolute;left:230px;right:330px;bottom:48px;font-size:16px;color:{MUTED};line-height:1.35}}
 .tn{{color:{NAVY}}}.tp{{color:{PETROL}}}.tb{{color:{BLUE}}}.ta{{color:{AQUA}}}.ts{{color:{SEA}}}
 .row{{display:flex;gap:28px}}.col{{flex:1;min-width:0}}
 .card{{border-radius:22px;padding:30px 32px}}
@@ -144,21 +156,23 @@ p{{font-size:27px;line-height:1.42;color:#3E5663;margin:0}}
 .c-m{{background:{MIST};color:{NAVY}}}.c-m .lbl{{color:{BLUE}}}
 .c-f{{background:{FOAM};color:{NAVY}}}.c-f .lbl{{color:{PETROL}}}
 .c-w{{background:#fff;color:{NAVY};box-shadow:0 12px 34px rgba(15,43,61,.07);border:1px solid #E2EBEF}}
-.big{{font-size:82px;font-weight:700;letter-spacing:-.03em;line-height:1}}
-.mid{{font-size:54px;font-weight:700;letter-spacing:-.02em;line-height:1}}
-.lbl{{font-size:20px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}}
+.big{{font-size:84px;font-weight:700;letter-spacing:-.01em;line-height:1}}
+.mid{{font-size:56px;font-weight:700;letter-spacing:-.01em;line-height:1}}
+.lbl{{font-family:"DM Sans",sans-serif;font-size:19px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}}
 .cap{{font-size:24px;line-height:1.35;margin-top:12px}}
 .dash{{flex:0 0 60px;border-top:3px dashed {SEA};margin-top:46px;opacity:.8}}
 .tbl{{border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 12px 34px rgba(15,43,61,.07);border:1px solid #E2EBEF}}
 table{{border-collapse:collapse;width:100%;font-size:25px}}
-th{{text-align:left;color:{PETROL};font-weight:700;font-size:21px;letter-spacing:.1em;text-transform:uppercase;padding:18px 26px;background:{FOAM}}}
-td{{padding:16px 26px;border-top:1px solid #E2EBEF;color:#3E5663}}
+th{{font-family:"DM Sans",sans-serif;text-align:left;color:{PETROL};font-weight:700;font-size:21px;letter-spacing:.1em;text-transform:uppercase;padding:18px 26px;background:{FOAM}}}
+td{{padding:16px 26px;border-top:1px solid #E2EBEF;color:#3E5663;vertical-align:top}}
+.cmp td{{padding:18px 26px;font-size:24px;line-height:1.32}}
+.cmp td:last-child{{color:{PETROL};font-weight:700}}
 td:first-child{{color:{NAVY};font-weight:600}}
 .quote{{font-style:italic}}
 .shot{{border-radius:18px;width:100%;display:block;box-shadow:0 0 0 1px #DCE6EA,0 28px 64px rgba(15,43,61,.14)}}
 .circle{{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}}
-.tag{{display:inline-block;border-radius:999px;padding:10px 22px;font-size:21px;font-weight:600}}
-.note{{font-size:19px;color:{MUTED}}}
+.tag{{font-family:"DM Sans",sans-serif;display:inline-block;border-radius:999px;padding:10px 22px;font-size:21px;font-weight:600}}
+.note{{font-family:"DM Sans",sans-serif;font-size:18px;color:{MUTED}}}
 .hero .note{{color:rgba(255,255,255,.72)}}
 .bar{{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font-size:25px;font-weight:700;border-radius:999px}}
 .grp{{border-radius:22px;padding:26px 28px;display:flex;flex-direction:column;gap:14px}}
@@ -185,7 +199,7 @@ def slides():
 <div class="row" style="height:100%;gap:40px">
 <div class="col" style="flex:1.3;display:flex;flex-direction:column">
 <div class="k">10Alytics Global Hackathon 2026 &middot; SDG 12 &middot; Health track</div>
-<div style="font-size:200px;font-weight:700;letter-spacing:-.05em;line-height:.95;margin:6px 0 34px">Pronta</div>
+<div style="font-size:210px;font-weight:700;letter-spacing:-.02em;line-height:.95;margin:6px 0 34px">Pronta</div>
 <p style="font-size:42px;line-height:1.28;color:#fff;max-width:1020px">In Nigerian public clinics, medicine <span class="ta">expires on one shelf</span> while the clinic down the road <span class="ta">has run out</span>.</p>
 <p style="margin-top:24px;font-size:29px;max-width:960px">Pronta moves it before it expires, and stops the buying that caused it.</p>
 <div style="margin-top:auto;margin-bottom:24px"><div class="lbl ta" style="margin-bottom:14px;font-size:22px">Team <span style="color:#fff">{TEAM['team_name']}</span></div><div style="display:flex">{names}</div></div>
@@ -238,39 +252,42 @@ def slides():
 <tr><td>Right-sized orders</td><td>Stop buying what will sit on the shelf</td></tr></table></div>"""))
 
     # 05 product
+    n_moves = len(TR); moved = sum(float(t["value_ngn"]) for t in TR); courier = sum(float(t["trip_cost_ngn"]) for t in TR)
+    def step(n, t, d, cls):
+        return (f'<div class="col card {cls}"><div style="display:flex;align-items:center;gap:14px"><span class="circle" style="width:46px;height:46px;flex:0 0 46px;'
+                f'background:rgba(255,255,255,.16);font-family:DM Sans,sans-serif;font-weight:700;font-size:22px">{n}</span><div class="lbl">{t}</div></div><p class="cap">{d}</p></div>')
     out.append(frame(5, f"""
 <div class="k">The product</div>
-<h1 style="font-size:64px">One screen a pharmacist can act on in minutes.</h1>
-<div class="row" style="margin-top:22px;gap:44px;align-items:flex-start">
-<div class="col" style="flex:2.2"><img class="shot" src="{img('transfers_crop.png')}"></div>
-<div class="col">
-<div class="card c-d" style="margin-bottom:16px"><div class="lbl">Ranked moves</div><p class="cap">Highest value first, each worth well above its courier cost</p></div>
-<div class="card c-p" style="margin-bottom:16px"><div class="lbl">A reason for each</div><p class="cap">What expires when, who needs it, how far, what it saves</p></div>
-<div class="card c-f"><div class="lbl">Approve, then send</div><p class="cap">One tap to WhatsApp, or download transfer notes</p></div>
-<p class="note" style="margin-top:24px">Live now</p><div class="tp" style="font-size:26px;font-weight:700">{TEAM['live_link']}</div></div></div>"""))
+<h1>One clear decision per card.</h1>
+<p class="lead">Each month Pronta lists the moves worth making, highest value first. This is one of them, straight from the live dashboard.</p>
+<img class="shot" src="{img('move_card_1.png')}" style="margin-top:38px">
+<div class="row" style="margin-top:40px;gap:24px">
+{step(1, 'What and where', 'From which clinic to which, how much, how far, and what it is worth against the courier cost', 'c-d')}
+{step(2, 'Why', 'A plain sentence a pharmacist can check: when it expires, who runs short, how many days it covers', 'c-p')}
+{step(3, 'Act', 'Approve or reject. Approved moves go out as a transfer note, or straight to WhatsApp', 'c-d')}</div>
+<div class="row" style="margin-top:30px;gap:60px;align-items:baseline">
+<p style="font-size:27px;color:{NAVY}">December plan: <b>{n_moves} moves</b> &middot; <b class="tp">{m(moved)}</b> of stock put to use &middot; courier {m(courier)}</p>
+<p style="margin-left:auto;font-size:27px"><span class="note">Live now&ensp;</span><b class="tp">{TEAM['live_link']}</b></p></div>"""))
 
     # 06 existing solutions
-    def item(name, what):
-        return f'<div class="item"><b>{name}</b><span>{what}</span></div>'
+    def tr_(name, kind, who, job, rel):
+        return (f'<tr><td><div style="font-size:30px;font-weight:700">{name}</div><div class="note" style="margin-top:2px">{kind}</div></td>'
+                f'<td>{who}</td><td>{job}</td><td>{rel}</td></tr>')
+    tick = lambda t: f'<span class="tag" style="background:rgba(255,255,255,.12);color:#fff;margin:0 10px 10px 0">&#10003;&ensp;{t}</span>'
     out.append(frame(6, f"""
 <div class="k">Existing solutions</div>
-<h1>Good tools exist. Each solves a different part.</h1>
-<div class="row" style="margin-top:24px;gap:24px;align-items:stretch">
-<div class="col grp c-m"><div class="lbl">Government stock systems</div>
-{item('NHLMIS', 'Nigeria&rsquo;s national logistics system: stock visibility for HIV, malaria, family planning, TB and maternal and child health')}
-{item('OpenLMIS', 'Vaccine logistics across all 835 vaccine cold stores: stocks, batches, expiry dates')}
-{item('LoMIS (eHealth Africa)', 'Offline mobile stock reports and delivery planning for last-mile facilities')}
-{item('DHIS2', 'National health information platform since 2010; immunisation logistics added')}</div>
-<div class="col grp c-f"><div class="lbl">Private pharmacy platforms</div>
-{item('mPharma', 'Manages pharmacies&rsquo; stock for them; forecasts and redistributes slow-moving drugs in its own network')}
-{item('Shelf Life (Field Intelligence)', 'Forecasting, supply and pay-as-you-sell stock for 700+ community pharmacies')}
-{item('DrugStoc', 'Online procurement and distribution for licensed providers; 7,000+ partner pharmacies')}
-{item('Remedial Health', 'Vetted medicine supply plus sales and inventory tools for pharmacies')}</div>
-<div class="col grp" style="background:{DEEP};color:#fff;flex:.85"><div class="lbl ta">Delivery</div>
-{item('Zipline', 'Drone delivery in Kaduna, Cross River and Bayelsa since 2022: over 1m medical product units and 6.1m vaccine doses')}
-{item('LifeBank', 'Health logistics company delivering blood and other essential medical products')}
-<div style="margin-top:auto"><p style="font-size:27px;color:#fff;line-height:1.38">Government systems <b class="ta">show</b> stock. Private platforms <b class="ta">decide</b> for the pharmacies they serve. Logistics firms <b class="ta">deliver</b>.</p></div></div></div>""",
-        "Sources: UNFPA Nigeria 2018 and Field Supply, TechNet-21 2021 (NHLMIS); VillageReach, Aug 2026 (OpenLMIS); eHealth Africa (LoMIS); DHIS2.org (Nigeria vaccine logistics); mPharma blog; TechCrunch, Jul 2021 (Shelf Life); Africa Business Heroes (DrugStoc); Techpoint (Remedial Health); Techpoint, 2026 (Zipline); TechCabal, Mar 2025 (LifeBank)."))
+<h1>Good tools exist. Pronta fills the gap.</h1>
+<div class="tbl" style="margin-top:26px"><table class="cmp">
+<tr><th style="width:17%">Solution</th><th style="width:22%">Built for</th><th style="width:30%">Main job</th><th>Where Pronta differs</th></tr>
+{tr_('NHLMIS', 'Government system', 'Public programmes: HIV, malaria, family planning, TB, maternal and child health', 'National stock visibility and reporting', 'Pronta turns stock reports like these into moves and orders')}
+{tr_('mPharma', 'Private platform', 'Pharmacies whose stock it manages', 'Owns their stock; forecasts and redistributes slow movers in its network', 'Same idea for public clinics, without owning the stock')}
+{tr_('DrugStoc', 'Private platform', 'Licensed hospitals, pharmacies and clinics', 'Online procurement and distribution', 'Pronta cuts what a clinic needs to order, from any supplier')}
+{tr_('Zipline', 'Delivery', 'Facilities in Kaduna, Cross River and Bayelsa', 'Drone delivery of medicines, vaccines and blood', 'Pronta decides what to send; delivery partners carry it')}
+</table>
+<div style="background:{DEEP};color:#fff;padding:24px 26px;display:flex;align-items:center;gap:30px">
+<div style="flex:0 0 17%"><div style="font-size:34px;font-weight:700">Pronta</div><div class="note" style="color:{AQUA}">Our solution</div></div>
+<div style="flex:1">{tick('Built for public PHCs and hospitals')}{tick('Forecasts each clinic&rsquo;s use')}{tick('Flags stock that will expire')}{tick('Recommends cost-checked moves')}{tick('Right-sizes orders')}{tick('Uses reports clinics already send')}</div></div></div>""",
+        "Sources: UNFPA Nigeria 2018 and Field Supply, TechNet-21 2021 (NHLMIS); mPharma blog; Africa Business Heroes and TechCrunch 2021 (DrugStoc); Techpoint 2026 and Zipline newsroom 2025 (Zipline)."))
 
     # 07 positioning / where we fit
     def dot(x, y, label, anchor="start", hl=False):
@@ -287,21 +304,19 @@ def slides():
             f'<text x="647" y="636" font-size="21" fill="{MUTED}" text-anchor="middle" font-weight="700" letter-spacing="2">PUBLIC CLINICS</text>'
             f'<text x="30" y="162" font-size="20" fill="{MUTED}" text-anchor="middle" font-weight="700" letter-spacing="2" transform="rotate(-90 30 162)">DECIDES MOVES</text>'
             f'<text x="30" y="448" font-size="20" fill="{MUTED}" text-anchor="middle" font-weight="700" letter-spacing="2" transform="rotate(-90 30 448)">SHOWS OR SUPPLIES</text>'
-            + dot(130, 110, "mPharma") + dot(130, 190, "Shelf Life")
-            + dot(130, 400, "DrugStoc") + dot(130, 480, "Remedial Health")
-            + dot(495, 370, "NHLMIS") + dot(495, 440, "OpenLMIS") + dot(670, 370, "LoMIS") + dot(670, 440, "DHIS2")
-            + dot(495, 530, "Zipline, LifeBank (deliver)")
+            + dot(150, 150, "mPharma") + dot(150, 450, "DrugStoc")
+            + dot(520, 400, "NHLMIS") + dot(520, 500, "Zipline (delivers)")
             + dot(780, 140, "Pronta", hl=True) + "</svg>")
     out.append(frame(7, f"""
 <div class="k">Where Pronta fits</div>
 <h1>The decision layer public clinics are missing.</h1>
 <div class="row" style="margin-top:18px;gap:56px;align-items:flex-start">
-<div class="col" style="flex:1.1">{quad}<p class="note" style="margin-top:6px">Placed by each tool&rsquo;s main focus, from public descriptions.</p></div>
+<div class="col" style="flex:1.1">{quad}</div>
 <div class="col" style="display:flex;flex-direction:column;gap:18px">
 <div class="card c-d"><div class="lbl">Builds on what exists</div><p class="cap">Reads the stock reports clinics already send. mSupply already swaps stock and orders with NHLMIS automatically, so the link is proven.</p></div>
 <div class="card c-p"><div class="lbl">Proven in private</div><p class="cap">mPharma forecasts and moves slow stock across the pharmacies it runs. Pronta brings that to public clinics, without owning the stock.</p></div>
 <div class="card c-f"><div class="lbl">Works with delivery</div><p class="cap">Dispatch riders carry moves in Lagos; drone networks such as Zipline can carry them where they fly.</p></div></div></div>""",
-        "Sources: mSupply documentation, NHLMIS integration; mPharma blog (forecasting and redistribution); Techpoint, 2026 (Zipline)."))
+        "Sources: mSupply documentation, NHLMIS integration; mPharma blog (forecasting and redistribution); Techpoint, 2026 (Zipline). Map places each tool by its main focus."))
 
     # 08 traction
     out.append(frame(8, f"""
