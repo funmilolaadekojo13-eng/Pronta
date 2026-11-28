@@ -32,7 +32,7 @@ We replayed June to November 2026 twice from the same starting stock. Both runs 
 | Pronta (orders and transfers) | N2.7m | 8,015 | 87% | N376m |
 | Pronta, forecasts made 30% noisier | N2.6m | 7,853 | 88% | N384m |
 
-- **Better orders** cut procurement by about a fifth and reduce stockouts, but leave expiry unchanged. Most expired value (72%) comes from deliveries facilities never ordered.
+- **Better orders** cut procurement by about a fifth and reduce stockouts, but leave expiry unchanged. In the simulation most expired value (72%) comes from deliveries facilities never ordered; that share reflects our assumptions about programme deliveries, not a measured Lagos figure.
 - **Transfers** rescue that stock and fill gaps before the next delivery.
 - **Robustness:** making the forecasts deliberately worse does not erase the gains. The value comes from seeing the whole network, not from a perfect model.
 

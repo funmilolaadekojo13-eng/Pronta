@@ -53,7 +53,7 @@ The last six months were replayed twice from the same starting stock, with the s
 - **Levers:** better orders alone cut procurement by about a fifth but leave expiry unchanged, because most expired stock arrives unrequested. Transfers rescue it.
 - **Robustness:** with forecasts made 30% noisier on purpose, results hold (expired N2.6m, demand met 88%).
 
-Key findings in the data: **75%** of expiries happened while a facility within 15 km had run out of the same medicine; **72%** of expired value came from unrequested programme deliveries; dispensing records understate demand by **14%**.
+In the simulated network, **75%** of expiries happened while a facility within 15 km had run out of the same medicine, and dispensing records understate demand by **14%**. These illustrate the mechanism; measuring them on real Lagos data is the pilot's job.
 
 ## Run it
 

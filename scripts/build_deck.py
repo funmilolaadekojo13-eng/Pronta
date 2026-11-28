@@ -165,12 +165,12 @@ def slides():
 <p><b>Unnecessary procurement:</b> money and manufacturing spent replacing stock that exists nearby.</p>
 <p><b>Patient capacity:</b> every stockout is a patient turned away or sent to buy privately.</p></div></div></div>{foot(3)}</section>""")
     # 4 data
-    s.append(f"""<section class="slide"><div class="kicker">What the data shows</div>
-<h1>A distribution problem, not only a money problem.</h1>
-<div class="row" style="align-items:flex-start"><div class="col" style="flex:1.25"><div class="card"><h2>Expired stock by medicine, 24 months, 40 facilities</h2>{expired_chart()}</div><p class="note" style="margin-top:18px">Data: simulated logistics records (LMIS) for 40 fictional facilities in 10 real Lagos LGAs, 18 essential medicines, Dec 2024 to Nov 2026. Lagos facility stock data is not public; the simulation reproduces the mechanisms in published studies.</p></div>
+    s.append(f"""<section class="slide"><div class="kicker">Our simulated test network</div>
+<h1>Waste and shortages sit side by side.</h1>
+<div class="row" style="align-items:flex-start"><div class="col" style="flex:1.25"><div class="card"><h2>Expired stock by medicine, 24 months, 40 simulated facilities</h2>{expired_chart()}</div><p class="note" style="margin-top:18px">Data: simulated logistics records (LMIS) for 40 fictional facilities in 10 real Lagos LGAs, 18 essential medicines, Dec 2024 to Nov 2026. Lagos facility stock data is not public; the simulation reproduces the mechanisms in published studies.</p></div>
 <div class="col"><div class="card" style="margin-bottom:22px"><div class="big">{pc(INS['expiry_with_nearby_stockout_share'])}</div><div class="cap">of expiries happened while a facility <b>within 15 km had run out of the same medicine</b>.</div></div>
-<div class="card" style="margin-bottom:22px"><div class="big a">{pc(INS['expired_push_share'])}</div><div class="cap">of expired value came from <b>deliveries the facility never ordered</b>.</div></div>
-<div class="card"><div class="big r">{pc(INS['dispensing_understates_demand_by'])}</div><div class="cap">of real demand is <b>missing from dispensing records</b> because shelves were empty.</div></div></div></div>
+<div class="card" style="margin-bottom:22px"><div class="big a">{pc(INS['facility_months_expiry_and_stockout_share'])}</div><div class="cap">of facility-months with an expiry also had <b>another medicine out of stock</b>.</div></div>
+<div class="card"><div class="big r">{pc(INS['dispensing_understates_demand_by'])}</div><div class="cap">of demand is <b>missing from dispensing records</b> because shelves were empty.</div></div></div></div>
 {foot(4)}</section>""")
     # 5 how it works
     s.append(f"""<section class="slide"><div class="kicker">The solution</div>
@@ -188,7 +188,7 @@ def slides():
 <h1>A forecast that sees the demand records hide.</h1>
 <div class="row" style="gap:60px"><div class="col">
 <div class="cause"><div class="n">1</div><div><h2>Corrects for empty shelves</h2><p>Dispensing is scaled up for the days a medicine was out of stock, recovering hidden demand.</p></div></div>
-<div class="cause"><div class="n">2</div><div><h2>Learns the seasons</h2><p>Antimalarial demand is {pc(INS['act_rainy_vs_dry_demand'])} higher in the rains, when stockouts triple. A learned seasonal index plans for it.</p></div></div>
+<div class="cause"><div class="n">2</div><div><h2>Learns the seasons</h2><p>Malaria medicines and ORS peak in the rainy season. A seasonal index learned from each facility's history plans for the rise instead of reacting to it.</p></div></div>
 <div class="cause"><div class="n">3</div><div><h2>Gradient-boosted trees</h2><p>One model forecasts 0 to 3 months ahead per facility and medicine, using lags, rolling means, facility type and season. Trained only on data before the test period.</p></div></div>
 </div><div class="col"><div class="card"><h2>Forecast error against true demand (lower is better)</h2>
 <div class="bpr" style="grid-template-columns:300px 1fr 110px;margin-top:30px"><span class="lbl" style="font-size:24px">3-month average<br><span class="note">what store-keepers use</span></span><div class="track" style="height:44px"><i style="width:100%;background:#b9c0bd"></i></div><b style="font-size:34px">{pc(ACC['wape_naive'])}</b></div>
@@ -204,7 +204,7 @@ def slides():
 <div class="cause"><div class="n">4</div><div><h2>Plus</h2><p>A network map, each facility's stock and forecast, and order quantities.</p></div></div></div></div>
 {foot(7)}</section>""")
     # 8 impact
-    s.append(f"""<section class="slide"><div class="kicker">Impact</div>
+    s.append(f"""<section class="slide"><div class="kicker">Impact in our simulated test network</div>
 <h1>Six months replayed: less waste, fewer stockouts, less spending.</h1>
 <p class="lead" style="margin-bottom:30px">June to November 2026, run twice from the same stock, with the same patients, supplier shortfalls and unrequested deliveries. Only the decisions differ.</p>
 <div class="row" style="gap:26px">
@@ -219,12 +219,12 @@ def slides():
     # 9 levers
     row = lambda name, d, cls="": (f'<tr class="{cls}"><td>{name}</td><td class="n">{m(d["expired_value"])}</td><td class="n">{d["stockout_days"]:,.0f}</td>'
                                    f'<td class="n">{pc(d["service_level"])}</td><td class="n">{m(d["procured_value"],0)}</td></tr>')
-    s.append(f"""<section class="slide"><div class="kicker">What drives it</div>
+    s.append(f"""<section class="slide"><div class="kicker">What drives it (simulated test)</div>
 <h1>Better orders save money. Transfers stop the waste.</h1>
 <div class="row" style="gap:50px"><div class="col" style="flex:1.4"><div class="card"><table><thead><tr><th>Scenario</th><th class="n">Expired</th><th class="n">Stockout days</th><th class="n">Demand met</th><th class="n">Procurement</th></tr></thead><tbody>
 {row('Current practice', C0)}{row('Pronta: better orders only', OO)}{row('Pronta: orders + transfers', P, 'hl')}{row('Pronta with forecasts 30% noisier', NZ)}
 </tbody></table></div></div>
-<div class="col"><div class="callout" style="margin-bottom:26px"><b>Orders alone</b> cut procurement by about a fifth but leave expiry unchanged, because most expired stock arrives unrequested. <b>Transfers</b> rescue it.</div>
+<div class="col"><div class="callout" style="margin-bottom:26px"><b>Orders alone</b> cut procurement by about a fifth but leave expiry unchanged, because in our test network most expired stock arrives unrequested. <b>Transfers</b> rescue it.</div>
 <div class="callout" style="margin-bottom:26px"><b>Robust:</b> with forecasts made 30% worse on purpose, the gains hold. The value comes from seeing the whole network, not from a perfect model.</div>
 <div class="callout" style="background:#fdf2e3;border-color:#b45309;color:#5a3408"><b>Environmental trade-off:</b> {P['courier_km']:,.0f} km of short courier trips (about {P['courier_km']/P['trips']:.0f} km each) buy {C0['expired_kg']-P['expired_kg']:,.0f} kg less pharmaceutical waste and {m(C0['procured_value']-P['procured_value'],0)} of medicine that never had to be made or shipped.</div></div></div>{foot(9)}</section>""")
     # 10 scale

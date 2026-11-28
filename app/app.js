@@ -148,13 +148,14 @@
       kpi("blue", "December orders", naira(T.ordP), "instead of " + naira(T.ordB) + " under current practice") +
       "</div>" +
       '<div class="grid g21 mt"><div class="card"><h2>Where the problems are</h2>' + mapSvg({ routes: TR }) + '<p class="small muted">Lines are this month\'s recommended moves. Click a facility to open it.</p></div>' +
-      '<div class="card"><h2>What the data shows</h2><ul class="insights">' +
+      '<div class="card"><h2>Why this matters</h2><p class="small muted" style="margin:0 0 4px">Published evidence</p><ul class="insights">' +
+      ins("85%", "of medicines had a <b>stockout</b> and 50% were <b>overstocked</b> in the same 8 public facilities over a year. <span class=\"muted small\">South Africa, BMC Health Services Research 2023</span>") +
+      ins("60%", "of Nigerian public facilities surveyed had <b>no inventory control system</b>. <span class=\"muted small\">University of Jos survey</span>") +
+      '</ul><p class="small muted" style="margin:14px 0 4px">In our simulated test network</p><ul class="insights">' +
       ins(pct(I.expiry_with_nearby_stockout_share), "of expiries happened while a facility within 15 km had <b>run out of the same medicine</b>.") +
-      ins(pct(I.expired_push_share), "of expired value came from <b>unrequested programme deliveries</b>, often short-dated.") +
-      ins(pct(I.dispensing_understates_demand_by), "of real demand is <b>missing from dispensing records</b>, because nothing is recorded while shelves are empty.") +
-      ins("+" + pct(I.act_rainy_vs_dry_demand), "antimalarial demand in the rainy season, yet stockouts rise from " + pct(I.act_stockout_share_dry) + " to " + pct(I.act_stockout_share_rainy) + " of facility-months.") +
+      ins(pct(I.dispensing_understates_demand_by), "of demand is <b>missing from dispensing records</b>, because nothing is recorded while shelves are empty.") +
       "</ul></div></div>" +
-      '<div class="card mt"><h2>Replaying the last six months with Pronta</h2><div class="grid g4">' +
+      '<div class="card mt"><h2>Replaying the last six months with Pronta <span class="small muted">(simulated test)</span></h2><div class="grid g4">' +
       mini("Expired stock", naira(c0.expired_value), naira(p.expired_value), 1 - p.expired_value / c0.expired_value) +
       mini("Stockout days", n0(c0.stockout_days), n0(p.stockout_days), 1 - p.stockout_days / c0.stockout_days) +
       mini("Demand met", pct(c0.service_level), pct(p.service_level), null) +
@@ -285,8 +286,8 @@
     var B = D.backtest, sc = B.scenarios, c0 = sc["Current practice"], p = sc["Pronta"];
     var fmtM = function (v) { return v >= 1e6 ? (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + "m" : v >= 1e3 ? (v / 1e3).toFixed(0) + "k" : n0(v); };
     var ser = function (k) { return [{ name: "Current practice", values: B.current[k], color: COLORS.grey }, { name: "Pronta", values: B.pronta[k], color: COLORS.teal }]; };
-    var h = "<h1>Impact: June to November 2026, replayed</h1>" +
-      '<p class="sub">We replayed the last six months twice from the same starting stock, with the same patients, supplier shortfalls and unrequested deliveries. The only difference is who made the decisions.</p>' +
+    var h = "<h1>Impact in our test network: June to November 2026, replayed</h1>" +
+      '<p class="sub">All figures on this page come from the simulated test network. We replayed the last six months twice from the same starting stock, with the same patients, supplier shortfalls and unrequested deliveries. The only difference is who made the decisions.</p>' +
       '<div class="grid g3">' +
       kpi("amber", "Stock burned as expired", naira(p.expired_value), "down from " + naira(c0.expired_value) + " (" + pct(1 - p.expired_value / c0.expired_value) + " less)") +
       kpi("amber", "Pharmaceutical waste", n0(p.expired_kg) + " kg", "down from " + n0(c0.expired_kg) + " kg to incinerate") +
@@ -300,7 +301,7 @@
     var names = Object.keys(sc);
     h += '<div class="card mt"><h2>Which lever does what</h2><div class="tablewrap"><table><thead><tr><th>Scenario</th><th class="n">Expired</th><th class="n">Stockout days</th><th class="n">Demand met</th><th class="n">Procurement</th><th class="n">Courier</th></tr></thead><tbody>' +
       names.map(function (k) { var s = sc[k]; return "<tr><td>" + esc(k) + '</td><td class="n">' + naira(s.expired_value) + '</td><td class="n">' + n0(s.stockout_days) + '</td><td class="n">' + pct(s.service_level) + '</td><td class="n">' + naira(s.procured_value) + '</td><td class="n">' + naira(s.courier_cost) + "</td></tr>"; }).join("") +
-      '</tbody></table></div><p class="callout mt">Better orders alone cut procurement but barely touch expiry, because most expired stock arrives unrequested. Transfers are what rescue it. With forecasts made 30% noisier on purpose, the results hold, so the gain does not depend on a perfect model.</p></div>';
+      '</tbody></table></div><p class="callout mt">Better orders alone cut procurement but barely touch expiry, because in our test network most expired stock arrives unrequested. Transfers are what rescue it. With forecasts made 30% noisier on purpose, the results hold, so the gain does not depend on a perfect model.</p></div>';
     var A = D.accuracy, maxw = 0; A.by_item.forEach(function (r) { maxw = Math.max(maxw, r.wape_naive, r.wape_ml); });
     h += '<div class="card mt"><h2>Forecast accuracy</h2><p class="small muted">Weighted absolute percentage error against true demand, 0 to 3 months ahead, June to November 2026. Lower is better. Overall: Pronta ' + pct(A.wape_ml) + " vs " + pct(A.wape_naive) + " for a 3-month average (" + pct(A.improvement) + ' less error).</p><div class="tablewrap"><table><thead><tr><th>Medicine</th><th style="width:50%">Error</th><th class="n">3-month average</th><th class="n">Pronta</th></tr></thead><tbody>' +
       A.by_item.slice().sort(function (a, b) { return (b.wape_naive - b.wape_ml) - (a.wape_naive - a.wape_ml); }).map(function (r) {

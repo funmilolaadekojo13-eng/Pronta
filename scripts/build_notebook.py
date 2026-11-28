@@ -80,7 +80,10 @@ print(f"{ins['expiry_with_nearby_stockout_share']:.0%} of expiry events happened
 print(f"{ins['facility_months_expiry_and_stockout_share']:.0%} of facility-months with an expiry also had a stockout of another medicine.")
 print(f"Dispensing records understate true demand by {ins['dispensing_understates_demand_by']:.0%}, because nothing is recorded while shelves are empty.")
 print(f"Antimalarial demand is {ins['act_rainy_vs_dry_demand']:.0%} higher in the rainy season (Jun-Sep) than the dry season (Dec-Mar);")
-print(f"   stockouts hit {ins['act_stockout_share_rainy']:.0%} of facility-months in the rains vs {ins['act_stockout_share_dry']:.0%} in the dry season.")"""),
+print(f"   stockouts hit {ins['act_stockout_share_rainy']:.0%} of facility-months in the rains vs {ins['act_stockout_share_dry']:.0%} in the dry season.")
+print()
+print("Caveat: the first two figures emerge from how the network behaves. The seasonal rise and the share of expiry from")
+print("unrequested deliveries largely reflect the simulation's settings, so read them as illustrations, not measurements.")"""),
 ("code", """fe = b.groupby('f').agg(expired=('expired_value', 'sum'), so=('stockout_days', 'sum'))
 fig, ax = plt.subplots(figsize=(7.5, 5))
 sc = ax.scatter(fac.lon, fac.lat, s=20 + fe.expired / 2e4, c=fe.so, cmap='YlOrRd', edgecolor='k', linewidth=0.4)
