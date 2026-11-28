@@ -5,7 +5,7 @@
 Pronta helps a state or LGA logistics unit stop medicines expiring on one shelf while a clinic a few kilometres away runs out. Every month it forecasts each facility's use of each medicine, finds stock that will expire unused and facilities about to run short, recommends transfers worth well above their courier cost, explains each one in plain language for a pharmacist to approve, and right-sizes the next order.
 
 - **Code and data:** https://github.com/funmilolaadekojo13-eng/Pronta
-- **Live dashboard:** `LIVE_LINK_HERE` (add after deploying on Vercel)
+- **Live dashboard:** https://pronta-seven.vercel.app
 - **Analysis notebook:** [`notebooks/pronta_analysis.ipynb`](notebooks/pronta_analysis.ipynb)
 - **Pitch deck:** [`docs/Pronta_pitch_deck.pdf`](docs/)
 - **Project proposal:** [`docs/proposal.md`](docs/proposal.md) · **Impact assessment:** [`docs/impact_assessment.md`](docs/impact_assessment.md)
