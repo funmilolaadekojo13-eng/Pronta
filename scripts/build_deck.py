@@ -1,27 +1,37 @@
-"""Build docs/Pronta_pitch_deck.pdf (12 slides, 16:9) from the pipeline outputs.
+"""Build docs/Pronta_pitch_deck.pdf: 12 slides, 16:9, following the
+"How to Pitch" masterclass structure (Cover/Hook, Problem, Insight/Why now,
+Solution, Product, Market, Business model, Competition, Traction,
+Go-to-market, Team, Ask) and its visual language (dark ground, lime accent).
 
 Usage: python scripts/build_deck.py   (needs Playwright + Chrome for the PDF step)
-Team details come from docs/team.json.
+Numbers come from data/processed/summary.json; team details from docs/team.json.
 """
 import base64
+import csv
 import json
 import os
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
 S = json.load(open(os.path.join(ROOT, "data", "processed", "summary.json")))
 TEAM = json.load(open(os.path.join(DOCS, "team.json")))
-SC = S["scenarios"]; C0 = SC["Current practice"]; P = SC["Pronta"]; OO = SC["Pronta, orders only"]; NZ = SC["Pronta, forecasts 30% noisier"]
-INS = S["insights"]; ACC = S["accuracy"]
-import csv as _csv
-_tr = sorted(_csv.DictReader(open(os.path.join(ROOT, "data", "processed", "dec2026_transfers.csv"))), key=lambda r: -float(r["value_ngn"]))
-EXAMPLE = _tr[0]["explanation"]
-MEMBERS_HTML = "".join(f'<span class="mem">{n}<i>{r}</i></span>' for n, r in zip(TEAM["members"], TEAM.get("roles", [""] * len(TEAM["members"]))))
+SC = S["scenarios"]; C0 = SC["Current practice"]; P = SC["Pronta"]
+INS = S["insights"]; RV = S["real_validation"]
+FAC = list(csv.DictReader(open(os.path.join(ROOT, "data", "raw", "facilities.csv"))))
+TR = sorted(csv.DictReader(open(os.path.join(ROOT, "data", "processed", "dec2026_transfers.csv"))),
+            key=lambda r: -float(r["value_ngn"]))
+
+LIME = "#CDF564"
+N = "&#8358;"
+
+# simulated per-facility annual procurement saving (six-month replay, 40 facilities, doubled)
+SAVE_PER_FAC_YR = (C0["procured_value"] - P["procured_value"]) / 40 * 2
+PRICE_PER_FAC_MO = 15000          # proposed subscription
+LAGOS_FACILITIES = 325 + 34       # PHCs + secondary/tertiary public facilities
 
 
 def m(x, d=1):
-    return f"₦{x/1e6:,.{d}f}m"
+    return f"{N}{x/1e6:,.{d}f}m"
 
 
 def pc(x):
@@ -33,245 +43,258 @@ def img(name):
         return "data:image/png;base64," + base64.b64encode(fh.read()).decode()
 
 
-def expired_chart():
-    import pandas as pd
-    lm = pd.read_csv(os.path.join(ROOT, "data", "raw", "lmis_monthly.csv"))
-    med = pd.read_csv(os.path.join(ROOT, "data", "raw", "medicines.csv")).set_index("item_id")
-    lm["cost"] = lm.item_id.map(med.unit_cost_ngn)
-    g = lm.assign(ev=lm.expired * lm.cost, pv=lm.expired_push * lm.cost).groupby("item_id")[["ev", "pv"]].sum()
-    g = g.sort_values("ev", ascending=False).head(8)
-    names = {"ACT": "Antimalarial (AL)", "RDT": "Malaria test kit", "ZINC": "Zinc", "OXY": "Oxytocin", "FEFO": "Iron + folic acid",
-             "INS": "Insulin", "DMPA": "Contraceptive inj.", "ORS": "ORS", "CHLX": "Chlorhexidine gel", "SALB": "Salbutamol",
-             "MISO": "Misoprostol"}
-    W, rowh, lab = 860, 58, 250
-    mx = g.ev.max()
-    svg = f'<svg viewBox="0 0 {W} {rowh*len(g)+40}" width="100%">'
-    for k, (iid, r) in enumerate(g.iterrows()):
-        y = k * rowh + 6
-        wp = (W - lab - 120) * r.pv / mx; wr = (W - lab - 120) * (r.ev - r.pv) / mx
-        svg += f'<text x="{lab-14}" y="{y+30}" text-anchor="end" font-size="24" fill="#33433f">{names.get(iid, iid)}</text>'
-        svg += f'<rect x="{lab}" y="{y+8}" width="{wp:.1f}" height="34" rx="4" fill="#c2410c"/>'
-        svg += f'<rect x="{lab+wp:.1f}" y="{y+8}" width="{wr:.1f}" height="34" rx="4" fill="#b9c0bd"/>'
-        svg += f'<text x="{lab+wp+wr+10:.1f}" y="{y+33}" font-size="22" fill="#33433f" font-weight="600">{m(r.ev)}</text>'
-    yb = rowh * len(g) + 28
-    svg += f'<rect x="{lab}" y="{yb-16}" width="18" height="18" rx="3" fill="#c2410c"/><text x="{lab+26}" y="{yb}" font-size="20" fill="#5d6d69">Unrequested programme deliveries</text>'
-    svg += f'<rect x="{lab+390}" y="{yb-16}" width="18" height="18" rx="3" fill="#b9c0bd"/><text x="{lab+416}" y="{yb}" font-size="20" fill="#5d6d69">Routine orders</text></svg>'
-    return svg
+def network_svg(w=760, h=600, lines=40):
+    lats = [float(f["lat"]) for f in FAC]; lons = [float(f["lon"]) for f in FAC]
+    x0, x1, y0, y1 = min(lons), max(lons), min(lats), max(lats)
+    pad = 40
+    s_ = min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0))
+    px = lambda lo: pad + (lo - x0) * s_ + ((w - 2 * pad) - (x1 - x0) * s_) / 2
+    py = lambda la: h - pad - (la - y0) * s_ - ((h - 2 * pad) - (y1 - y0) * s_) / 2
+    idx = {f["facility_id"]: f for f in FAC}
+    out = f'<svg viewBox="0 0 {w} {h}" width="100%">'
+    for t in TR[:lines]:
+        a, b = idx[t["src"]], idx[t["dst"]]
+        out += (f'<line x1="{px(float(a["lon"])):.1f}" y1="{py(float(a["lat"])):.1f}" x2="{px(float(b["lon"])):.1f}" '
+                f'y2="{py(float(b["lat"])):.1f}" stroke="{LIME}" stroke-width="2.2" stroke-dasharray="7 6" stroke-opacity=".8"/>')
+    for f in FAC:
+        r = 10 if f["ftype"] == "Secondary" else 6.5
+        out += f'<circle cx="{px(float(f["lon"])):.1f}" cy="{py(float(f["lat"])):.1f}" r="{r}" fill="#fff"/>'
+    out += "</svg>"
+    return out
 
 
-def bar_pair(label, a, b, fmt, lower_better=True):
-    mx = max(a, b)
-    return (f'<div class="bp"><div class="bpl">{label}</div>'
-            f'<div class="bpr"><span class="lbl">Current practice</span><div class="track"><i style="width:{100*a/mx:.1f}%;background:#b9c0bd"></i></div><b>{fmt(a)}</b></div>'
-            f'<div class="bpr"><span class="lbl">Pronta</span><div class="track"><i style="width:{100*b/mx:.1f}%"></i></div><b class="t">{fmt(b)}</b></div></div>')
-
-
-CSS = """
-@page{size:1920px 1080px;margin:0}
-*{box-sizing:border-box}
-body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0d1f1c;-webkit-font-smoothing:antialiased}
-.slide{width:1920px;height:1080px;padding:88px 110px 70px;position:relative;overflow:hidden;page-break-after:always;background:#fbfbf9}
-.slide:last-child{page-break-after:auto}
-.kicker{font-size:22px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#0f766e;margin-bottom:18px}
-h1{font-size:64px;line-height:1.08;letter-spacing:-.025em;margin:0 0 26px;font-weight:760;max-width:1500px}
-h2{font-size:30px;margin:0 0 14px;letter-spacing:-.01em}
-p,li{font-size:27px;line-height:1.45;color:#2b3c38}
-.lead{font-size:31px;color:#33433f;max-width:1400px;margin:0 0 36px}
-.foot{position:absolute;left:110px;right:110px;bottom:34px;display:flex;justify-content:space-between;font-size:17px;color:#8a9895}
-.src{position:absolute;left:110px;right:110px;bottom:64px;font-size:16px;color:#8a9895;line-height:1.4}
-.row{display:flex;gap:36px}.col{flex:1}
-.card{background:#fff;border:1px solid #e2e6e2;border-radius:22px;padding:34px 36px;box-shadow:0 2px 6px rgba(13,31,28,.05)}
-.big{font-size:70px;font-weight:780;letter-spacing:-.03em;color:#0f766e;line-height:1}
-.big.r{color:#b42318}.big.a{color:#b45309}
-.cap{font-size:24px;color:#33433f;margin-top:12px;line-height:1.35}
-.cap b{color:#0d1f1c}
-.title{background:#0b3b37;color:#fff}
-.title h1{color:#fff;font-size:92px;max-width:1400px}
-.title .lead{color:#cfe7e3;font-size:36px}
-.title .kicker{color:#7fd1c5}
-.logo{display:flex;align-items:center;gap:18px;font-size:44px;font-weight:780;letter-spacing:-.02em;margin-bottom:90px}
-.logo svg{width:68px;height:68px}
-.team{position:absolute;left:110px;bottom:84px;font-size:27px;color:#e8f4f1}
-.team b{display:block;font-size:34px;color:#fff;margin-bottom:14px}
-.team .mem{display:inline-block;margin-right:48px;font-size:28px;color:#fff;font-weight:600}
-.team .mem i{display:block;font-style:normal;font-weight:400;font-size:21px;color:#9fd8ce;margin-top:2px}
-.tags{position:absolute;right:110px;bottom:90px;text-align:right;font-size:24px;color:#9fd8ce;line-height:1.6}
-.steps{display:flex;gap:22px;margin-top:20px}
-.step{flex:1;background:#fff;border:1px solid #e2e6e2;border-radius:22px;padding:30px 28px;position:relative}
-.step .n{width:54px;height:54px;border-radius:50%;background:#0f766e;color:#fff;font-weight:800;font-size:26px;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
-.step h2{font-size:31px}
-.step p{font-size:23px;margin:0}
-.arrow{position:absolute;right:-20px;top:46px;color:#9aa0a6;font-size:30px}
-.cause{display:flex;gap:22px;align-items:flex-start;margin-bottom:28px}
-.cause .n{flex:0 0 58px;height:58px;border-radius:16px;background:#e7f3f1;color:#0b5a54;font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center}
-.cause h2{margin:4px 0 4px;font-size:30px}.cause p{margin:0;font-size:24px}
-.sdg{background:#fff7e8;border:1px solid #f1dfba;border-radius:20px;padding:28px 32px}
-.sdg p{font-size:23px;margin:8px 0}
-.shot{border-radius:18px;border:1px solid #d8ded9;box-shadow:0 10px 40px rgba(13,31,28,.12);width:100%;display:block}
-table{border-collapse:collapse;width:100%;font-size:24px}
-th{text-align:left;color:#5d6d69;font-weight:600;font-size:20px;padding:12px 14px;border-bottom:2px solid #e2e6e2}
-td{padding:14px;border-bottom:1px solid #e2e6e2}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-tr.hl td{background:#e7f3f1;font-weight:700}
-.bp{margin-bottom:26px}.bpl{font-size:24px;font-weight:700;margin-bottom:8px}
-.bpr{display:grid;grid-template-columns:210px 1fr 160px;align-items:center;gap:14px;margin:6px 0}
-.bpr .lbl{font-size:20px;color:#5d6d69}.bpr b{font-size:24px;text-align:right}.bpr b.t{color:#0f766e}
-.track{height:26px;background:#eef1ee;border-radius:6px;overflow:hidden}.track i{display:block;height:100%;background:#0f766e;border-radius:6px}
-.callout{background:#e7f3f1;border-left:6px solid #0f766e;border-radius:0 18px 18px 0;padding:24px 30px;font-size:26px;color:#0b3b37}
-.phase{border-top:6px solid #0f766e;background:#fff;border-radius:0 0 20px 20px;padding:26px 28px;border-left:1px solid #e2e6e2;border-right:1px solid #e2e6e2;border-bottom:1px solid #e2e6e2}
-.phase h2{font-size:29px}.phase p{font-size:23px;margin:6px 0}
-.pill{display:inline-block;background:#0f766e;color:#fff;border-radius:999px;padding:4px 16px;font-size:19px;font-weight:700;margin-bottom:14px}
-.ask{background:#0b3b37;color:#fff}
-.ask h1{color:#fff}.ask p{color:#cfe7e3}.ask .kicker{color:#7fd1c5}
-.link{font-size:30px;color:#fff;font-weight:650}
-.note{font-size:19px;color:#8a9895}
+CSS = f"""
+@page{{size:1920px 1080px;margin:0}}
+*{{box-sizing:border-box}}
+body{{margin:0;font-family:"DM Sans",Inter,system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}}
+.slide{{width:1920px;height:1080px;padding:84px 112px 100px;position:relative;overflow:hidden;page-break-after:always;background:#0E0E0E}}
+.slide:last-child{{page-break-after:auto}}
+.k{{font-size:21px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:{LIME};margin-bottom:24px}}
+h1{{font-size:74px;line-height:1.05;letter-spacing:-.025em;margin:0 0 20px;font-weight:600;max-width:1650px}}
+h2{{font-size:32px;margin:0 0 10px;font-weight:600;letter-spacing:-.01em}}
+p{{font-size:27px;line-height:1.42;color:#C9C9C9;margin:0}}
+.lead{{font-size:31px;color:#E8E8E8;max-width:1500px}}
+.sq{{position:absolute;left:112px;bottom:52px;width:26px;height:26px;background:{LIME}}}
+.pg{{position:absolute;right:112px;bottom:52px;font-size:18px;color:#8C8C8C;letter-spacing:.12em}}
+.src{{position:absolute;left:166px;right:330px;bottom:50px;font-size:16px;color:#7A7A7A;line-height:1.35}}
+.lime{{color:{LIME}}}
+.row{{display:flex;gap:28px}}.col{{flex:1;min-width:0}}
+.card{{border-radius:6px;padding:30px 32px}}
+.c-lime{{background:{LIME};color:#0E0E0E}}.c-lime p{{color:#1E1E1E}}
+.c-white{{background:#fff;color:#0E0E0E}}.c-white p{{color:#2A2A2A}}
+.c-grey{{background:#BDBDBD;color:#0E0E0E}}.c-grey p{{color:#1E1E1E}}
+.c-dark{{background:#1A1A1A;border:1px solid #2C2C2C}}
+.big{{font-size:82px;font-weight:600;letter-spacing:-.03em;line-height:1}}
+.mid{{font-size:54px;font-weight:600;letter-spacing:-.02em;line-height:1}}
+.lbl{{font-size:20px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}}
+.cap{{font-size:24px;line-height:1.35;margin-top:12px}}
+.dash{{flex:0 0 60px;border-top:3px dashed {LIME};margin-top:46px;opacity:.85}}
+table{{border-collapse:collapse;width:100%;font-size:25px;border:1px solid #2C2C2C}}
+th{{text-align:left;color:{LIME};font-weight:500;font-size:25px;padding:16px 22px;border-bottom:1px solid #2C2C2C;background:#151515}}
+td{{padding:16px 22px;border-bottom:1px solid #2C2C2C;color:#DADADA}}
+td:first-child{{color:#fff}}
+.quote{{font-style:italic}}
+.shot{{border-radius:10px;width:100%;display:block;box-shadow:0 0 0 1px #2C2C2C,0 30px 80px rgba(0,0,0,.6)}}
+.circle{{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}}
+.tag{{display:inline-block;border:1px solid #3A3A3A;border-radius:999px;padding:8px 18px;font-size:20px;color:#CFCFCF}}
+.note{{font-size:19px;color:#8C8C8C}}
+.bar{{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:25px;color:#0E0E0E;font-weight:600;border-radius:4px}}
 """
 
-LOGO = '<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#14a594"/><path d="M10 23V9h7a5 5 0 010 10h-4" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
 
-
-def foot(n):
-    return f'<div class="foot"><span>Pronta · {TEAM["team_name"]}</span><span>{n} / 12</span></div>'
+def frame(n, body, src=""):
+    s = f'<div class="src">{src}</div>' if src else ""
+    return f'<section class="slide">{body}{s}<div class="sq"></div><div class="pg">PRONTA &middot; {n:02d} / 12</div></section>'
 
 
 def slides():
-    s = []
-    # 1 title
-    s.append(f"""<section class="slide title"><div class="logo">{LOGO}Pronta</div>
-<div class="kicker">10Alytics Global Hackathon 2026 · SDG 12 · Health track</div>
-<h1>The right medicine, ready where it's needed.</h1>
-<p class="lead">Pronta stops medicines expiring on one shelf while a clinic a few kilometres away has run out, and stops facilities buying what they will not use.</p>
-<div class="team"><b>{TEAM['team_name']}</b>{MEMBERS_HTML}</div>
-<div class="tags">SDG 12.2 Efficient use of resources<br>SDG 12.5 Less waste generated</div></section>""")
-    # 2 problem
-    s.append(f"""<section class="slide"><div class="kicker">The problem</div>
-<h1>The same medicine expires here and runs out there.</h1>
-<p class="lead">Public facilities lose stock to expiry and turn patients away at the same time. The medicine exists; it is in the wrong place.</p>
-<div class="row">
-<div class="col card"><div class="big r">85%</div><div class="cap">of medicines had a <b>stockout</b>, 50% were <b>overstocked</b> and 15% had <b>expired stock</b>, in the same 8 public facilities over one year.</div><p class="note">South Africa, BMC Health Services Research 2023</p></div>
-<div class="col card"><div class="big a">60%</div><div class="cap">of Nigerian public facilities surveyed had <b>no inventory control system</b>; only 59.5% sent stock reports monthly.</div><p class="note">University of Jos survey, Journal of Pharmacy and Bioresources</p></div>
-<div class="col card"><div class="big">$1.27m</div><div class="cap">of medicines were <b>retrieved or redistributed</b> once Nigeria reviewed stock status reports regularly. Visibility pays.</div><p class="note">Journal of Global Health Reports, Nigeria HIV programme</p></div>
-</div><div class="callout" style="margin-top:40px"><b>What is missing:</b> a tool that tells the state logistics unit which stock will expire unused, which facility needs it, and whether moving it is worth the trip, every month, before it is too late.</div>{foot(2)}</section>""")
-    # 3 causes
-    s.append(f"""<section class="slide"><div class="kicker">Why it happens</div>
-<h1>Four causes, one missing tool.</h1>
-<div class="row" style="gap:60px;margin-top:10px"><div class="col" style="flex:1.5">
-<div class="cause"><div class="n">1</div><div><h2>Orders by habit, not consumption</h2><p>Facilities guess quantities and count stock that is about to expire.</p></div></div>
-<div class="cause"><div class="n">2</div><div><h2>Deliveries nobody asked for</h2><p>Programme commodities arrive unrequested, often with months of shelf life left.</p></div></div>
-<div class="cause"><div class="n">3</div><div><h2>Empty shelves hide demand</h2><p>Nothing is recorded while stock is out, so the next order is too small.</p></div></div>
-<div class="cause"><div class="n">4</div><div><h2>Redistribution happens, but blind</h2><p>Moves between facilities are informal phone calls, with no view of what should go where.</p></div></div>
-</div><div class="col"><div class="sdg"><h2>Why this is SDG 12</h2>
-<p><b>Waste:</b> expired medicines must be destroyed under NAFDAC supervision, often by incineration.</p>
-<p><b>Unnecessary procurement:</b> money and manufacturing spent replacing stock that exists nearby.</p>
-<p><b>Patient capacity:</b> every stockout is a patient turned away or sent to buy privately.</p></div></div></div>{foot(3)}</section>""")
-    # 4 data
-    s.append(f"""<section class="slide"><div class="kicker">Our simulated test network</div>
-<h1>Waste and shortages sit side by side.</h1>
-<div class="row" style="align-items:flex-start"><div class="col" style="flex:1.25"><div class="card"><h2>Expired stock by medicine, 24 months, 40 simulated facilities</h2>{expired_chart()}</div><p class="note" style="margin-top:18px">Data: simulated logistics records (LMIS) for 40 fictional facilities in 10 real Lagos LGAs, 18 essential medicines, Dec 2024 to Nov 2026. Lagos facility stock data is not public; the simulation reproduces the mechanisms in published studies.</p></div>
-<div class="col"><div class="card" style="margin-bottom:22px"><div class="big">{pc(INS['expiry_with_nearby_stockout_share'])}</div><div class="cap">of expiries happened while a facility <b>within 15 km had run out of the same medicine</b>.</div></div>
-<div class="card" style="margin-bottom:22px"><div class="big a">{pc(INS['facility_months_expiry_and_stockout_share'])}</div><div class="cap">of facility-months with an expiry also had <b>another medicine out of stock</b>.</div></div>
-<div class="card"><div class="big r">{pc(INS['dispensing_understates_demand_by'])}</div><div class="cap">of demand is <b>missing from dispensing records</b> because shelves were empty.</div></div></div></div>
-{foot(4)}</section>""")
-    # 5 how it works
-    s.append(f"""<section class="slide"><div class="kicker">The solution</div>
-<h1>Pronta: a monthly plan for the state logistics unit.</h1>
-<p class="lead">It works from the stock reports facilities already send, and a pharmacist stays in charge of every move.</p>
-<div class="steps">
-<div class="step"><div class="n">1</div><h2>Find</h2><p>Forecast each facility's use of each medicine. Project every batch forward to see what will expire unused and what will run out.</p><span class="arrow">&rarr;</span></div>
-<div class="step"><div class="n">2</div><h2>Rank</h2><p>Match at-risk or excess stock to facilities within 30 km that can use it in time. Keep only moves worth 5x the courier cost.</p><span class="arrow">&rarr;</span></div>
-<div class="step"><div class="n">3</div><h2>Explain</h2><p>Every move comes with a plain-language reason a pharmacist can check in seconds.</p><span class="arrow">&rarr;</span></div>
-<div class="step"><div class="n">4</div><h2>Act</h2><p>Approve or reject. Send the move on WhatsApp or as a transfer note.</p><span class="arrow">&rarr;</span></div>
-<div class="step"><div class="n">5</div><h2>Right-size orders</h2><p>Order to last until the following delivery plus 25%, counting only usable stock.</p></div>
-</div><div class="card" style="margin-top:30px;border-left:6px solid #b45309"><p class="note" style="margin:0 0 6px">A real recommendation from the December 2026 plan</p><p style="margin:0;font-size:27px">&ldquo;{EXAMPLE}&rdquo;</p></div>{foot(5)}</section>""")
-    # 6 model
-    RV = S["real_validation"]
-    grp = sorted(RV["by_group"], key=lambda g: -(g["avg3"] - g["pronta"]))
-    short = {"N02BE": "Paracetamol-type analgesics", "R06": "Antihistamines", "R03": "Airway drugs (asthma)",
-             "M01AE": "Ibuprofen-type", "M01AB": "Diclofenac-type",
-             "N02BA": "Aspirin-type analgesics", "N05B": "Anxiolytics", "N05C": "Sedatives"}
-    rmax = max(max(g["avg3"], g["pronta"]) for g in grp)
-    rows = "".join(f'<div class="bpr" style="grid-template-columns:300px 1fr 170px;margin:10px 0"><span class="lbl" style="font-size:22px;color:#33433f">{short[g["code"]]}</span>'
-                   f'<div><div class="track" style="height:16px"><i style="width:{100*g["avg3"]/rmax:.1f}%;background:#b9c0bd"></i></div>'
-                   f'<div class="track" style="height:16px;margin-top:4px"><i style="width:{100*g["pronta"]/rmax:.1f}%"></i></div></div>'
-                   f'<b style="font-size:23px">{pc(g["avg3"])} &rarr; <span style="color:{"#0f766e" if g["pronta"] <= g["avg3"] + 0.005 else "#b45309"}">{pc(g["pronta"])}</span></b></div>' for g in grp)
-    s.append(f"""<section class="slide"><div class="kicker">The model, tested on real data</div>
-<h1>On real pharmacy sales, a third less forecast error.</h1>
-<div class="row" style="gap:50px"><div class="col" style="flex:0.9">
-<p style="margin-top:0">We tested Pronta's forecasting on <b>real dispensing records</b>: 8 medicine groups from one pharmacy's point-of-sale system, 2014 to 2019. Each month, the model learned from the past only and forecast up to 3 months ahead: {RV['n_forecasts']} real forecasts.</p>
-<div class="card" style="margin-top:20px"><div class="row" style="gap:20px">
-<div class="col"><div class="big">{pc(RV['wape_pronta'])}</div><div class="cap">Pronta's error</div></div>
-<div class="col"><div class="big" style="color:#8a9895">{pc(RV['wape_avg3'])}</div><div class="cap">3-month average, what store-keepers use</div></div></div>
-<p class="cap" style="margin-top:18px"><b>{pc(RV['improvement_vs_avg3'])} less error.</b> The gains are biggest where demand swings with the seasons. For steady medicines the simple rule is fine, so Pronta keeps it there.</p></div>
-<p class="note" style="margin-top:14px">Data: "Pharma sales data", Milan Zdravkovi&#263;, Kaggle (CC BY-NC 4.0).</p></div>
-<div class="col" style="flex:1.15"><div class="card"><h2>Error by medicine group: 3-month average &rarr; Pronta</h2>{rows}<p class="note" style="margin:10px 0 0">Grey: 3-month average. Green: Pronta. Amber: the simple rule did better.</p></div></div></div>{foot(6)}</section>""")
-    # 7 product
-    s.append(f"""<section class="slide" style="padding-top:70px"><div class="kicker">The product</div>
-<h1 style="font-size:54px;margin-bottom:22px">One screen a pharmacist can act on in minutes.</h1>
-<div class="row" style="gap:40px"><div class="col" style="flex:2.3"><img class="shot" src="{img('transfers_crop.png')}"></div>
-<div class="col"><div class="cause"><div class="n">1</div><div><h2>Ranked by value</h2><p>Highest-value moves first, each worth well above its courier cost.</p></div></div>
-<div class="cause"><div class="n">2</div><div><h2>A reason for every move</h2><p>What expires when, who needs it, how far, what it saves.</p></div></div>
-<div class="cause"><div class="n">3</div><div><h2>Approve, then send</h2><p>One tap to WhatsApp, or download transfer notes.</p></div></div>
-<div class="cause"><div class="n">4</div><div><h2>Plus</h2><p>A network map, each facility's stock and forecast, and order quantities.</p></div></div></div></div>
-{foot(7)}</section>""")
-    # 8 impact
-    s.append(f"""<section class="slide"><div class="kicker">Impact in our simulated test network</div>
-<h1>Six months replayed: less waste, fewer stockouts, less spending.</h1>
-<p class="lead" style="margin-bottom:30px">June to November 2026, run twice from the same stock, with the same patients, supplier shortfalls and unrequested deliveries. Only the decisions differ.</p>
-<div class="row" style="gap:26px">
-<div class="col card"><div class="big a">&minus;{pc(1-P['expired_value']/C0['expired_value'])}</div><div class="cap"><b>expired stock</b><br>{m(C0['expired_value'])} &rarr; {m(P['expired_value'])}</div></div>
-<div class="col card"><div class="big r">&minus;{pc(1-P['stockout_days']/C0['stockout_days'])}</div><div class="cap"><b>stockout days</b><br>{C0['stockout_days']:,.0f} &rarr; {P['stockout_days']:,.0f}</div></div>
-<div class="col card"><div class="big">+{(C0['unmet_units']-P['unmet_units'])/1000:,.0f}k</div><div class="cap"><b>patient requests met</b><br>demand met {pc(C0['service_level'])} &rarr; {pc(P['service_level'])}</div></div>
-</div><div class="row" style="gap:26px;margin-top:26px">
-<div class="col card"><div class="big">&minus;{pc(1-P['procured_value']/C0['procured_value'])}</div><div class="cap"><b>procurement spend</b><br>{m(C0['procured_value'],0)} &rarr; {m(P['procured_value'],0)}</div></div>
-<div class="col card"><div class="big a">&minus;{C0['expired_kg']-P['expired_kg']:,.0f} kg</div><div class="cap"><b>pharmaceutical waste</b> to incinerate<br>{C0['expired_kg']:,.0f} kg &rarr; {P['expired_kg']:,.0f} kg</div></div>
-<div class="col card"><div class="big" style="color:#33433f">{m(P['courier_cost'])}</div><div class="cap"><b>cost of the moves</b><br>{P['trips']:,.0f} courier trips, {P['courier_km']:,.0f} km</div></div>
-</div><div class="src">Simulated network of 40 facilities. Estimates to validate in a pilot on real stock records.</div>{foot(8)}</section>""")
-    # 9 levers
-    row = lambda name, d, cls="": (f'<tr class="{cls}"><td>{name}</td><td class="n">{m(d["expired_value"])}</td><td class="n">{d["stockout_days"]:,.0f}</td>'
-                                   f'<td class="n">{pc(d["service_level"])}</td><td class="n">{m(d["procured_value"],0)}</td></tr>')
-    s.append(f"""<section class="slide"><div class="kicker">What drives it (simulated test)</div>
-<h1>Better orders save money. Transfers stop the waste.</h1>
-<div class="row" style="gap:50px"><div class="col" style="flex:1.4"><div class="card"><table><thead><tr><th>Scenario</th><th class="n">Expired</th><th class="n">Stockout days</th><th class="n">Demand met</th><th class="n">Procurement</th></tr></thead><tbody>
-{row('Current practice', C0)}{row('Pronta: better orders only', OO)}{row('Pronta: orders + transfers', P, 'hl')}{row('Pronta with forecasts 30% noisier', NZ)}
-</tbody></table></div></div>
-<div class="col"><div class="callout" style="margin-bottom:26px"><b>Orders alone</b> cut procurement by about a fifth but leave expiry unchanged, because in our test network most expired stock arrives unrequested. <b>Transfers</b> rescue it.</div>
-<div class="callout" style="margin-bottom:26px"><b>Robust:</b> with forecasts made 30% worse on purpose, the gains hold. The value comes from seeing the whole network, not from a perfect model.</div>
-<div class="callout" style="background:#fdf2e3;border-color:#b45309;color:#5a3408"><b>Environmental trade-off:</b> {P['courier_km']:,.0f} km of short courier trips (about {P['courier_km']/P['trips']:.0f} km each) buy {C0['expired_kg']-P['expired_kg']:,.0f} kg less pharmaceutical waste and {m(C0['procured_value']-P['procured_value'],0)} of medicine that never had to be made or shipped.</div></div></div>{foot(9)}</section>""")
-    # 10 scale
-    k = 5  # 6 months x2, 40 -> 100 facilities
-    s.append(f"""<section class="slide"><div class="kicker">Scale and sustainability</div>
-<h1>Cheap to run, paid for many times over.</h1>
-<div class="row" style="gap:50px"><div class="col"><div class="card"><h2>Per 100 facilities, per year</h2><table><tbody>
-<tr><td>Procurement avoided</td><td class="n"><b>{m((C0['procured_value']-P['procured_value'])*k,0)}</b></td></tr>
-<tr><td>Expired stock avoided</td><td class="n"><b>{m((C0['expired_value']-P['expired_value'])*k,0)}</b></td></tr>
-<tr><td>Pharmaceutical waste avoided</td><td class="n"><b>{(C0['expired_kg']-P['expired_kg'])*k/1000:,.1f} tonnes</b></td></tr>
-<tr><td>More patient requests met</td><td class="n"><b>{(C0['unmet_units']-P['unmet_units'])*k/1000:,.0f}k</b></td></tr>
-<tr><td>Courier cost</td><td class="n"><b>{m(P['courier_cost']*k)}</b></td></tr></tbody></table>
-<p class="note" style="margin-top:14px">Six-month results doubled and scaled from 40 to 100 facilities.</p></div></div>
-<div class="col"><div class="cause"><div class="n">&#8358;</div><div><h2>About &#8358;{(C0['procured_value']-P['procured_value'])/P['courier_cost']:,.0f} saved per &#8358;1 of courier</h2><p>Moves are made only when worth at least 5x their cost.</p></div></div>
-<div class="cause"><div class="n">B</div><div><h2>Buyer: the state</h2><p>State Ministry of Health and its logistics unit, or programme partners funding commodities.</p></div></div>
-<div class="cause"><div class="n">L</div><div><h2>Light to run</h2><p>A static web app, no per-use AI cost, WhatsApp for facilities. Reads the stock reports already collected.</p></div></div></div></div>{foot(10)}</section>""")
-    # 11 roadmap
-    s.append(f"""<section class="slide"><div class="kicker">From prototype to pilot</div>
-<h1>A three-month pilot in one LGA cluster.</h1>
-<div class="row" style="gap:26px">
-<div class="col phase"><span class="pill">Months 1 to 3</span><h2>Pilot</h2><p>12 facilities in Alimosho, Ikeja and Oshodi-Isolo with the state logistics unit, using existing stock reports.</p><p><b>Targets:</b> expired value &minus;50%, stockout days &minus;30%, demand met +5 points.</p></div>
-<div class="col phase"><span class="pill">Months 4 to 9</span><h2>Integrate</h2><p>Read the state's logistics system or DHIS2 automatically. USSD and WhatsApp prompts for facilities without computers.</p></div>
-<div class="col phase"><span class="pill">Year 2</span><h2>Scale</h2><p>Statewide, then other states. Add cold-chain routing and programme rules.</p></div></div>
-<div class="card mt" style="margin-top:34px"><h2>Risks and how we handle them</h2><table><tbody>
-<tr><td><b>Late or patchy stock reports</b></td><td>Forecasts fall back to recent averages; a pharmacist checks every move.</td></tr>
-<tr><td><b>Rules on moving programme stock</b></td><td>Agree transfer rules with the state before the pilot.</td></tr>
-<tr><td><b>Cold chain (oxytocin, insulin)</b></td><td>Flag cold-chain moves and require a cold box.</td></tr>
-<tr><td><b>Staff ignore recommendations</b></td><td>Few, high-value moves with clear reasons, and a monthly naira-saved report.</td></tr></tbody></table></div>{foot(11)}</section>""")
+    out = []
+    members = "".join(f'<div style="margin-right:60px"><div style="font-size:28px;font-weight:600">{n}</div>'
+                      f'<div class="note" style="margin-top:3px">{r}</div></div>'
+                      for n, r in zip(TEAM["members"], TEAM["roles"]))
+
+    # 01 cover / hook
+    out.append(frame(1, f"""
+<div class="row" style="height:100%;gap:40px">
+<div class="col" style="flex:1.3;display:flex;flex-direction:column">
+<div class="k">10Alytics Global Hackathon 2026 &middot; SDG 12 &middot; Health track</div>
+<div style="font-size:196px;font-weight:600;letter-spacing:-.05em;line-height:.95;margin:6px 0 34px">Pronta</div>
+<p style="font-size:42px;line-height:1.28;color:#fff;max-width:1020px">In Nigerian public clinics, medicine <span class="lime">expires on one shelf</span> while the clinic down the road <span class="lime">has run out</span>.</p>
+<p style="margin-top:24px;font-size:29px;max-width:960px">Pronta moves it before it expires, and stops the buying that caused it.</p>
+<div style="margin-top:auto;margin-bottom:20px"><div class="lbl lime" style="margin-bottom:14px">{TEAM['team_name']}</div><div style="display:flex">{members}</div></div>
+</div>
+<div class="col" style="display:flex;align-items:center">{network_svg()}</div></div>"""))
+
+    # 02 problem
+    out.append(frame(2, f"""
+<div class="k">The problem</div>
+<h1>The medicine exists. It&rsquo;s on the wrong shelf.</h1>
+<div class="row" style="margin-top:30px">
+<div class="col card c-white" style="flex:1.3"><div class="lbl" style="color:#6A6A6A">A Monday in Alimosho &middot; illustrative</div>
+<p class="quote" style="font-size:31px;line-height:1.4;margin-top:16px;color:#111">&ldquo;A PHC pharmacist counts 450 packs of antimalarials that expire in February. Three kilometres away, the hospital ran out on Saturday. Its patients are sent to buy them at <b>{N}3,000 to {N}8,500 a pack</b>. Neither facility knows about the other.&rdquo;</p></div>
+<div class="col" style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+<div class="card c-dark"><div class="lbl lime">Who</div><p class="cap">Pharmacists and store officers in 325 Lagos PHCs and 34 public hospitals</p></div>
+<div class="card c-dark"><div class="lbl lime">What</div><p class="cap">Stock expires in one place and runs out in another</p></div>
+<div class="card c-dark"><div class="lbl lime">Why it matters</div><p class="cap">Money burned, patients turned away, waste to incinerate</p></div>
+<div class="card c-dark"><div class="lbl lime">How today</div><p class="cap">Phone calls, WhatsApp, stock cards, paper requisitions</p></div></div></div>
+<div class="row" style="margin-top:30px;gap:70px;align-items:baseline">
+<div style="display:flex;align-items:baseline;gap:16px"><span class="mid lime">85%</span><p>of medicines had a stockout and 50% were overstocked,<br>in the same 8 public facilities</p></div>
+<div style="display:flex;align-items:baseline;gap:16px"><span class="mid lime">60%</span><p>of Nigerian facilities surveyed had<br>no inventory control system</p></div></div>""",
+        "Sources: BusinessDay, Nov 2026 (antimalarial pack prices); Lagos Commissioner for Health, 2026 (facility counts); BMC Health Services Research 2023, South Africa (85%, 50%); University of Jos survey, J. Pharmacy and Bioresources (60%)."))
+
+    # 03 insight / why now
+    out.append(frame(3, f"""
+<div class="k">Insight &middot; Why now</div>
+<h1>It&rsquo;s a distribution problem, not a supply problem.</h1>
+<div class="row" style="margin-top:28px">
+<div class="col card c-lime" style="min-height:300px"><div class="big" style="font-size:110px">{pc(INS['expiry_with_nearby_stockout_share'])}</div><p class="cap" style="font-size:27px">of expiries happened while a facility <b>within 15 km had run out</b> of the same medicine.</p><p class="note" style="color:#3A3A3A;margin-top:10px">Our simulated test network: 40 facilities, 24 months</p></div>
+<div class="col card c-white" style="min-height:300px"><div class="big" style="font-size:110px">$1.27m</div><p class="cap" style="font-size:27px">of medicines were <b>retrieved or redistributed</b> once Nigeria reviewed stock reports regularly.</p><p class="note" style="color:#5A5A5A;margin-top:10px">Nigeria HIV programme, Journal of Global Health Reports</p></div></div>
+<div class="row" style="margin-top:64px;align-items:flex-start">
+<div class="col"><div class="lbl" style="color:#8C8C8C">Before</div><p class="cap" style="color:#fff;font-size:29px">Paper stock cards. No shared view of who holds what.</p></div><div class="dash"></div>
+<div class="col" style="flex:1.3"><div class="lbl" style="color:#8C8C8C">Change</div><p class="cap" style="color:#fff;font-size:29px">Lagos is digitalising its general and teaching hospitals and 300+ PHCs. Government is sending more essential medicines to PHCs.</p></div><div class="dash"></div>
+<div class="col" style="flex:1.2"><div class="lbl lime">Now</div><p class="cap" style="color:#fff;font-size:29px">An antimalarial pack went from {N}1,200&ndash;3,800 (2024) to <b class="lime">{N}3,000&ndash;8,500</b> (2026). Every expired pack costs more.</p></div></div>""",
+        "Sources: Nairametrics, Mar 2026 (Lagos digitalisation); NPHCDA Q1 2026 briefing via allAfrica (medicines to PHCs); BusinessDay, Nov 2026 (prices)."))
+
+    # 04 solution
+    out.append(frame(4, f"""
+<div class="k">The solution</div>
+<h1>Move the medicine before it expires. Buy only what will be used.</h1>
+<div class="row" style="margin-top:28px">
+<div class="col card c-white"><div class="lbl" style="color:#6A6A6A">Problem</div><p class="cap" style="font-size:27px;color:#111">Stock expires here and runs out there. Orders are guesses.</p></div>
+<div class="col card c-lime" style="flex:1.45"><div class="lbl">Pronta</div><p class="cap" style="font-size:27px">Forecasts each clinic&rsquo;s use, flags stock that will expire unused, and matches it to a clinic within 30 km that needs it. A pharmacist approves every move.</p></div>
+<div class="col card c-grey"><div class="lbl">Outcome</div><p class="cap" style="font-size:27px">Less stock burned. Fewer stockouts. Smaller orders.</p></div></div>
+<table style="margin-top:32px"><tr><th style="width:40%">Feature</th><th>Value</th></tr>
+<tr><td>Demand forecast per clinic and medicine</td><td>Know what each clinic will really use, including the rainy-season rise</td></tr>
+<tr><td>Expiry radar</td><td>See which batches will expire unused, months before they do</td></tr>
+<tr><td>Transfer matching with a cost check</td><td>Move stock only when it is worth 5x the courier cost</td></tr>
+<tr><td>Right-sized orders</td><td>Stop buying what will sit on the shelf</td></tr></table>"""))
+
+    # 05 product
+    out.append(frame(5, f"""
+<div class="k">The product</div>
+<h1 style="font-size:64px">One screen a pharmacist can act on in minutes.</h1>
+<div class="row" style="margin-top:22px;gap:44px;align-items:flex-start">
+<div class="col" style="flex:2.2"><img class="shot" src="{img('transfers_crop.png')}"></div>
+<div class="col">
+<div class="card c-lime" style="margin-bottom:16px"><div class="lbl">Ranked moves</div><p class="cap">Highest value first, each worth well above its courier cost</p></div>
+<div class="card c-white" style="margin-bottom:16px"><div class="lbl">A reason for each</div><p class="cap">What expires when, who needs it, how far, what it saves</p></div>
+<div class="card c-dark"><div class="lbl lime">Approve, then send</div><p class="cap">One tap to WhatsApp, or download transfer notes</p></div>
+<p class="note" style="margin-top:24px">Live now</p><div class="lime" style="font-size:26px;font-weight:600">{TEAM['live_link']}</div></div></div>"""))
+
+    # 06 market
+    lagos_value = SAVE_PER_FAC_YR * LAGOS_FACILITIES
+    out.append(frame(6, f"""
+<div class="k">The market</div>
+<h1>Start with Lagos. Built for every state.</h1>
+<div class="row" style="margin-top:14px;align-items:center;gap:80px">
+<div style="position:relative;width:640px;height:640px;flex:0 0 640px">
+<div class="circle" style="position:absolute;inset:0;background:#1A1A1A;border:1px solid #2C2C2C;justify-content:flex-start;padding-top:54px"><div class="lbl lime">TAM</div><div class="mid" style="margin-top:6px">30,000+</div></div>
+<div class="circle" style="position:absolute;left:110px;top:190px;width:420px;height:420px;background:#fff;color:#0E0E0E;justify-content:flex-start;padding-top:52px"><div class="lbl">SAM</div><div class="mid" style="margin-top:6px">359</div></div>
+<div class="circle c-lime" style="position:absolute;left:220px;top:392px;width:200px;height:200px"><div class="lbl" style="font-size:18px">SOM</div><div class="mid" style="font-size:58px;margin-top:4px">12</div></div></div>
+<div class="col">
+<div style="margin-bottom:30px"><div class="lbl lime">TAM &middot; 30,000+</div><p class="cap" style="color:#fff">public primary health centres in Nigeria</p></div>
+<div style="margin-bottom:30px"><div class="lbl">SAM &middot; 359</div><p class="cap" style="color:#fff">public facilities in Lagos: 325 PHCs and 34 secondary and tertiary hospitals</p></div>
+<div style="margin-bottom:36px"><div class="lbl lime">SOM &middot; 12</div><p class="cap" style="color:#fff">facilities in a 3-month pilot (Alimosho, Ikeja, Oshodi-Isolo), then all 359</p></div>
+<div class="card c-dark"><p style="font-size:25px;color:#fff">If our simulated results held across Lagos: about <b class="lime">{N}{lagos_value/1e9:.1f}bn a year</b> in procurement avoided.</p><p class="note" style="margin-top:8px">{N}{SAVE_PER_FAC_YR/1e6:,.1f}m per facility per year in the simulated replay, &times; 359 facilities</p></div></div></div>""",
+        "Sources: NPHCDA Executive Director, Premium Times 2026 (30,000+ PHCs); Lagos Commissioner for Health via The Guardian and Vanguard, 2026 (325 PHCs, 34 hospitals)."))
+
+    # 07 business model
+    ratio = SAVE_PER_FAC_YR / (PRICE_PER_FAC_MO * 12)
+    out.append(frame(7, f"""
+<div class="k">Business model</div>
+<h1>The state pays a little. It saves a lot.</h1>
+<div class="row" style="margin-top:34px">
+<div class="col card c-lime" style="min-height:300px"><div class="lbl">Who pays</div><p class="cap" style="font-size:26px">State Ministry of Health and PHC Board logistics unit; programme partners funding commodities</p></div>
+<div style="min-height:300px" class="col card c-white"><div class="lbl" style="color:#6A6A6A">What for</div><p class="cap" style="font-size:26px">Monthly transfer and order plans, the dashboard, WhatsApp notes and support</p></div>
+<div style="min-height:300px" class="col card c-white"><div class="lbl" style="color:#6A6A6A">How much</div><p class="cap" style="font-size:26px"><b>{N}{PRICE_PER_FAC_MO:,}</b> per facility per month (proposed)</p></div>
+<div style="min-height:300px" class="col card c-lime"><div class="lbl">How often</div><p class="cap" style="font-size:26px">Annual contract after a free 3-month pilot</p></div></div>
+<div class="row" style="margin-top:28px;align-items:stretch">
+<div class="col card c-dark" style="min-height:280px"><div class="big lime" style="font-size:110px">{ratio:.0f}&times;</div><p class="cap" style="color:#fff">simulated saving per facility ({N}{SAVE_PER_FAC_YR/1e6:,.1f}m a year) against its cost ({N}{PRICE_PER_FAC_MO*12/1e3:,.0f}k a year)</p></div>
+<div class="col card c-dark" style="min-height:280px"><div class="big" style="font-size:110px">{N}{PRICE_PER_FAC_MO*12*LAGOS_FACILITIES/1e6:,.0f}m</div><p class="cap" style="color:#fff">a year if all 359 Lagos public facilities subscribe</p></div>
+<div class="col card c-dark" style="min-height:280px"><div class="big" style="font-size:110px">{N}0</div><p class="cap" style="color:#fff">per-use AI cost: the forecast runs inside Pronta, not on a paid API</p></div></div>""",
+        "Saving per facility comes from the simulated six-month replay, doubled to a year. The price is our proposal, to be tested in the pilot."))
+
+    # 08 competition
+    def dot(x, y, label, hl=False, anchor="start", dx=22):
+        c = LIME if hl else "#FFFFFF"
+        r = 18 if hl else 12
+        return (f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}"/>'
+                f'<text x="{x + (dx if anchor == "start" else -dx)}" y="{y + 9}" font-size="{30 if hl else 25}" font-weight="{700 if hl else 500}" fill="{c}" text-anchor="{anchor}">{label}</text>')
+    quad = (f'<svg viewBox="0 0 820 640" width="100%"><rect x="60" y="20" width="740" height="560" fill="#141414" stroke="#2C2C2C"/>'
+            f'<line x1="430" y1="20" x2="430" y2="580" stroke="#2C2C2C" stroke-dasharray="6 6"/><line x1="60" y1="300" x2="800" y2="300" stroke="#2C2C2C" stroke-dasharray="6 6"/>'
+            f'<text x="430" y="625" font-size="22" fill="#8C8C8C" text-anchor="middle">looks back &#8594; looks ahead</text>'
+            f'<text x="24" y="300" font-size="22" fill="#8C8C8C" text-anchor="middle" transform="rotate(-90 24 300)">reports &#8594; recommends action</text>'
+            + dot(150, 470, "Stock dashboards") + dot(240, 250, "Periodic reviews") + dot(120, 380, "Calls, WhatsApp")
+            + dot(660, 110, "Pronta", True, "end") + "</svg>")
+    out.append(frame(8, f"""
+<div class="k">Competition</div>
+<h1>We are never competing with nothing.</h1>
+<div class="row" style="margin-top:22px;gap:50px;align-items:flex-start">
+<div class="col" style="display:flex;flex-direction:column;gap:16px">
+<div class="card c-lime"><div class="lbl">Direct</div><h2 style="margin-top:10px;color:#0E0E0E">Stock-reporting dashboards</h2><p class="cap" style="margin-top:4px">Logistics systems and DHIS2 reports show what is on the shelf today.</p></div>
+<div class="card c-white"><div class="lbl" style="color:#6A6A6A">Indirect</div><h2 style="margin-top:10px;color:#0E0E0E">Periodic stock reviews</h2><p class="cap" style="margin-top:4px">Programme meetings that redistribute stock every few months, by hand.</p></div>
+<div class="card c-grey"><div class="lbl">Status quo</div><h2 style="margin-top:10px;color:#0E0E0E">Calls, WhatsApp, stock cards</h2><p class="cap" style="margin-top:4px">Someone remembers who might have extra, and phones around.</p></div></div>
+<div class="col" style="flex:1.05">{quad}</div></div>"""))
+
+    # 09 traction
+    out.append(frame(9, f"""
+<div class="k">Traction</div>
+<h1>Evidence, not potential.</h1>
+<p class="lead" style="margin-bottom:28px">No paying users yet. Here is what we actually have after 48 hours.</p>
+<div class="row" style="gap:36px;align-items:stretch">
+<div class="col" style="flex:1.45"><div class="card c-dark" style="padding:24px 26px"><div class="lbl lime">Real pharmacy sales &middot; paracetamol-type analgesics</div>
+<img src="{img('real_forecast_dark.png')}" style="width:100%;display:block;margin-top:10px">
+<p class="cap" style="color:#fff;margin-top:6px">Pronta follows the seasonal swing; the 3-month average lags a step behind. Error <b class="lime">{pc(RV['wape_pronta'])}</b> vs {pc(RV['wape_avg3'])} across all 8 groups, {RV['n_forecasts']} forecasts.</p></div></div>
+<div class="col" style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+<div class="card c-lime"><div class="lbl">Real data</div><div class="big" style="margin-top:12px">&minus;{pc(RV['improvement_vs_avg3'])}</div><p class="cap">forecast error vs the 3-month average</p></div>
+<div class="card c-white"><div class="lbl" style="color:#6A6A6A">Simulated</div><div class="big" style="margin-top:12px">&minus;{pc(1-P['expired_value']/C0['expired_value'])}</div><p class="cap">expired stock, 6 months, 40 facilities</p></div>
+<div class="card c-white"><div class="lbl" style="color:#6A6A6A">Simulated</div><div class="big" style="margin-top:12px">&minus;{pc(1-P['stockout_days']/C0['stockout_days'])}</div><p class="cap">stockout days; demand met {pc(C0['service_level'])} &rarr; {pc(P['service_level'])}</p></div>
+<div class="card c-dark"><div class="lbl lime">Built</div><div class="big" style="margin-top:12px">Live</div><p class="cap" style="color:#fff">dashboard, model, notebook, open code</p></div></div></div>""",
+        "Real data: &ldquo;Pharma sales data&rdquo;, M. Zdravkovi&#263;, Kaggle (CC BY-NC 4.0). Simulated: our test network of 40 fictional facilities in 10 Lagos LGAs, used because facility stock data is not public. The pilot measures it on real Lagos data."))
+
+    # 10 go-to-market
+    def bub(cls, t, d):
+        return (f'<div class="circle {cls}" style="width:310px;height:310px;flex:0 0 310px;padding:34px">'
+                f'<div style="font-size:36px;font-weight:600">{t}</div><p style="font-size:22px;margin-top:10px">{d}</p></div>')
+    out.append(frame(10, f"""
+<div class="k">Go-to-market</div>
+<h1>Through the people who already move the stock.</h1>
+<div class="row" style="margin-top:60px;align-items:center;gap:0">
+{bub('c-lime', 'Acquire', 'Lagos PHC Board and Ministry of Health logistics unit')}<div class="dash" style="margin-top:0;flex:1"></div>
+{bub('c-white', 'Convert', 'Free 3-month pilot: 12 facilities, existing stock reports')}<div class="dash" style="margin-top:0;flex:1"></div>
+{bub('c-lime', 'Retain', 'A monthly &ldquo;naira saved&rdquo; report, and WhatsApp notes staff already use')}<div class="dash" style="margin-top:0;flex:1"></div>
+{bub('c-white', 'Grow', 'All 359 Lagos facilities, then other states with programme partners')}</div>
+<div class="row" style="margin-top:64px;gap:22px">
+<div class="col card c-dark" style="border-top:4px solid {LIME}"><div class="lbl lime">Months 1 to 3</div><h2 style="margin-top:10px">Pilot</h2><p class="cap">12 facilities, existing stock reports, monthly plans</p></div>
+<div class="col card c-dark" style="border-top:4px solid #fff"><div class="lbl">Months 4 to 9</div><h2 style="margin-top:10px">Integrate</h2><p class="cap">Read the state logistics system or DHIS2 automatically; USSD and WhatsApp prompts</p></div>
+<div class="col card c-dark" style="border-top:4px solid #BDBDBD"><div class="lbl" style="color:#BDBDBD">Year 2</div><h2 style="margin-top:10px">Scale</h2><p class="cap">Statewide, then other states; cold-chain routing and programme rules</p></div></div>"""))
+
+    # 11 team
+    out.append(frame(11, f"""
+<div class="k">The team</div>
+<h1>Why we can build this.</h1>
+<div class="row" style="margin-top:32px">
+<div class="col card c-lime" style="flex:1.3;min-height:430px"><div class="lbl">Team lead and researcher</div><h2 style="margin-top:14px;color:#0E0E0E;font-size:40px">Adekojo Oluwafunmilola</h2><p class="cap">Biomedical Engineering, University of Lagos. Has built and deployed health software before: a digital records system for a medical practice, and a medical advocacy tool built at a UNILAG hackathon.</p><p class="cap" style="margin-top:18px"><b>On Pronta:</b> research, data, model and product.</p></div>
+<div class="col card c-white" style="min-height:430px"><div class="lbl" style="color:#6A6A6A">Head of operations</div><h2 style="margin-top:14px;color:#0E0E0E;font-size:40px">Olatoye Alfred</h2><p class="cap" style="font-size:27px">Runs delivery: the pilot plan, facility onboarding and the monthly cycle with the state logistics unit.</p></div>
+<div class="col card c-white" style="min-height:430px"><div class="lbl" style="color:#6A6A6A">Logistics</div><h2 style="margin-top:14px;color:#0E0E0E;font-size:40px">Mariam Micheal</h2><p class="cap" style="font-size:27px">Owns the transfer side: courier routes, cold-chain handling and the rules for moving programme stock.</p></div></div>
+<div style="margin-top:48px"><div class="lbl lime" style="margin-bottom:16px">Evidence</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap"><span class="tag">Data, model, engine and dashboard built in 48 hours</span><span class="tag">Forecast validated on real data</span><span class="tag">Based in Lagos</span></div></div>"""))
+
     # 12 ask
-    s.append(f"""<section class="slide ask"><div class="logo">{LOGO}Pronta</div><div class="kicker">Our ask</div>
-<h1>Let us pilot Pronta with one state logistics unit.</h1>
-<p class="lead" style="color:#cfe7e3">Every naira of medicine that expires on a shelf is a patient who went without, and waste that has to be burned. Pronta puts that stock where it is needed, and stops the buying that caused it.</p>
-<div class="row" style="margin-top:60px"><div class="col"><p class="note" style="color:#9fd8ce">Live dashboard</p><div class="link">{TEAM['live_link']}</div></div>
-<div class="col"><p class="note" style="color:#9fd8ce">Code, data and notebook</p><div class="link">{TEAM['repo_link']}</div></div></div>
-<div class="team"><b>{TEAM['team_name']}</b>{' · '.join(TEAM['members'])}</div>
-<div class="tags">#SDG12 · #10AlyticsHackathon2026</div></section>""")
-    return s
+    out.append(frame(12, f"""
+<div class="k">The ask</div>
+<h1>A 3-month pilot with Lagos State.</h1>
+<p class="lead">12 facilities in Alimosho, Ikeja and Oshodi-Isolo. Access to the stock reports they already send. One logistics officer&rsquo;s time each month.</p>
+<div style="margin-top:44px;max-width:1500px">
+<div class="lbl" style="color:#8C8C8C;margin-bottom:14px">What the pilot will measure</div>
+<div class="bar c-lime" style="width:100%"><span>Expired stock value</span><span>&minus;50%</span></div>
+<div class="bar c-white" style="width:72%;margin-top:12px"><span>Stockout days</span><span>&minus;30%</span></div>
+<div class="bar c-grey" style="width:52%;margin-top:12px"><span>Share of demand met</span><span>+5 points</span></div></div>
+<div class="row" style="margin-top:56px;gap:70px">
+<div><div class="note">Live dashboard</div><div style="font-size:30px;font-weight:600;white-space:nowrap" class="lime">{TEAM['live_link']}</div></div>
+<div><div class="note">Code, data and notebook</div><div style="font-size:30px;font-weight:600;white-space:nowrap">{TEAM['repo_link']}</div></div></div>
+<div style="margin-top:34px"><div class="note">{TEAM['team_name']}</div><div style="font-size:26px;font-weight:500;margin-top:4px">{' &middot; '.join(TEAM['members'])}</div></div>"""))
+    return out
 
 
 def build():
@@ -282,7 +305,7 @@ def build():
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         pg = b.new_page(viewport={"width": 1920, "height": 1080})
-        pg.goto("file://" + path); pg.wait_for_timeout(500)
+        pg.goto("file://" + path); pg.wait_for_timeout(600)
         pg.pdf(path=os.path.join(DOCS, "Pronta_pitch_deck.pdf"), width="1920px", height="1080px", print_background=True)
         b.close()
     print("deck written")
