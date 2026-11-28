@@ -41,6 +41,78 @@
     "act_stockout_share_rainy": 0.278125,
     "act_stockout_share_dry": 0.0875
   },
+  "real_validation": {
+    "wape_pronta": 0.18604571292421562,
+    "wape_avg3": 0.28975308339917266,
+    "wape_last_year": 0.24031755741271532,
+    "n_forecasts": 720,
+    "test_from": "2017-10-31",
+    "test_to": "2019-09-30",
+    "improvement_vs_avg3": 0.35791636540442473,
+    "improvement_vs_last_year": 0.22583387195174676,
+    "notes": [
+      "2017-01-31: all-zero record replaced with the daily file's monthly total",
+      "2019-10: dropped (incomplete month)"
+    ],
+    "by_group": [
+      {
+        "code": "M01AB",
+        "name": "Anti-inflammatories (acetic acid derivatives)",
+        "pronta": 0.09844106337335183,
+        "avg3": 0.08627982934671183,
+        "last_year": 0.11534602006451351
+      },
+      {
+        "code": "M01AE",
+        "name": "Anti-inflammatories (propionic acid derivatives)",
+        "pronta": 0.16648485641366093,
+        "avg3": 0.17403975849495062,
+        "last_year": 0.16030193743687107
+      },
+      {
+        "code": "N02BA",
+        "name": "Analgesics (salicylic acid)",
+        "pronta": 0.18774778988306248,
+        "avg3": 0.12889344381620088,
+        "last_year": 0.1836340944071833
+      },
+      {
+        "code": "N02BE",
+        "name": "Analgesics and antipyretics (anilides, e.g. paracetamol)",
+        "pronta": 0.1646123832070903,
+        "avg3": 0.34186985229773575,
+        "last_year": 0.24278134933302364
+      },
+      {
+        "code": "N05B",
+        "name": "Anxiolytics",
+        "pronta": 0.22317088957444356,
+        "avg3": 0.1307029125337125,
+        "last_year": 0.2652256339050069
+      },
+      {
+        "code": "N05C",
+        "name": "Hypnotics and sedatives",
+        "pronta": 0.4074553886506637,
+        "avg3": 0.3318410744264129,
+        "last_year": 0.5308711061354225
+      },
+      {
+        "code": "R03",
+        "name": "Drugs for obstructive airway diseases",
+        "pronta": 0.26667911267669947,
+        "avg3": 0.41493558578467477,
+        "last_year": 0.31107277905966707
+      },
+      {
+        "code": "R06",
+        "name": "Antihistamines for systemic use",
+        "pronta": 0.2136102704874421,
+        "avg3": 0.538385075756113,
+        "last_year": 0.2757147791467059
+      }
+    ]
+  },
   "scenarios": {
     "Current practice": {
       "expired_value": 17325200.0,

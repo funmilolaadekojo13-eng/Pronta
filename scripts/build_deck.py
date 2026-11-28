@@ -184,16 +184,26 @@ def slides():
 <div class="step"><div class="n">5</div><h2>Right-size orders</h2><p>Order to last until the following delivery plus 25%, counting only usable stock.</p></div>
 </div><div class="card" style="margin-top:30px;border-left:6px solid #b45309"><p class="note" style="margin:0 0 6px">A real recommendation from the December 2026 plan</p><p style="margin:0;font-size:27px">&ldquo;{EXAMPLE}&rdquo;</p></div>{foot(5)}</section>""")
     # 6 model
-    s.append(f"""<section class="slide"><div class="kicker">The model</div>
-<h1>A forecast that sees the demand records hide.</h1>
-<div class="row" style="gap:60px"><div class="col">
-<div class="cause"><div class="n">1</div><div><h2>Corrects for empty shelves</h2><p>Dispensing is scaled up for the days a medicine was out of stock, recovering hidden demand.</p></div></div>
-<div class="cause"><div class="n">2</div><div><h2>Learns the seasons</h2><p>Malaria medicines and ORS peak in the rainy season. A seasonal index learned from each facility's history plans for the rise instead of reacting to it.</p></div></div>
-<div class="cause"><div class="n">3</div><div><h2>Gradient-boosted trees</h2><p>One model forecasts 0 to 3 months ahead per facility and medicine, using lags, rolling means, facility type and season. Trained only on data before the test period.</p></div></div>
-</div><div class="col"><div class="card"><h2>Forecast error against true demand (lower is better)</h2>
-<div class="bpr" style="grid-template-columns:300px 1fr 110px;margin-top:30px"><span class="lbl" style="font-size:24px">3-month average<br><span class="note">what store-keepers use</span></span><div class="track" style="height:44px"><i style="width:100%;background:#b9c0bd"></i></div><b style="font-size:34px">{pc(ACC['wape_naive'])}</b></div>
-<div class="bpr" style="grid-template-columns:300px 1fr 110px;margin-top:22px"><span class="lbl" style="font-size:24px">Pronta</span><div class="track" style="height:44px"><i style="width:{100*ACC['wape_ml']/ACC['wape_naive']:.1f}%"></i></div><b class="t" style="font-size:34px">{pc(ACC['wape_ml'])}</b></div>
-<p class="cap" style="margin-top:30px"><b>{pc(ACC['improvement'])} less error</b>, June to November 2026. The forecast only has to be good enough to rank moves: with errors made 30% worse on purpose, the results still hold.</p></div></div></div>{foot(6)}</section>""")
+    RV = S["real_validation"]
+    grp = sorted(RV["by_group"], key=lambda g: -(g["avg3"] - g["pronta"]))
+    short = {"N02BE": "Paracetamol-type analgesics", "R06": "Antihistamines", "R03": "Airway drugs (asthma)",
+             "M01AE": "Ibuprofen-type", "M01AB": "Diclofenac-type",
+             "N02BA": "Aspirin-type analgesics", "N05B": "Anxiolytics", "N05C": "Sedatives"}
+    rmax = max(max(g["avg3"], g["pronta"]) for g in grp)
+    rows = "".join(f'<div class="bpr" style="grid-template-columns:300px 1fr 170px;margin:10px 0"><span class="lbl" style="font-size:22px;color:#33433f">{short[g["code"]]}</span>'
+                   f'<div><div class="track" style="height:16px"><i style="width:{100*g["avg3"]/rmax:.1f}%;background:#b9c0bd"></i></div>'
+                   f'<div class="track" style="height:16px;margin-top:4px"><i style="width:{100*g["pronta"]/rmax:.1f}%"></i></div></div>'
+                   f'<b style="font-size:23px">{pc(g["avg3"])} &rarr; <span style="color:{"#0f766e" if g["pronta"] <= g["avg3"] + 0.005 else "#b45309"}">{pc(g["pronta"])}</span></b></div>' for g in grp)
+    s.append(f"""<section class="slide"><div class="kicker">The model, tested on real data</div>
+<h1>On real pharmacy sales, a third less forecast error.</h1>
+<div class="row" style="gap:50px"><div class="col" style="flex:0.9">
+<p style="margin-top:0">We tested Pronta's forecasting on <b>real dispensing records</b>: 8 medicine groups from one pharmacy's point-of-sale system, 2014 to 2019. Each month, the model learned from the past only and forecast up to 3 months ahead: {RV['n_forecasts']} real forecasts.</p>
+<div class="card" style="margin-top:20px"><div class="row" style="gap:20px">
+<div class="col"><div class="big">{pc(RV['wape_pronta'])}</div><div class="cap">Pronta's error</div></div>
+<div class="col"><div class="big" style="color:#8a9895">{pc(RV['wape_avg3'])}</div><div class="cap">3-month average, what store-keepers use</div></div></div>
+<p class="cap" style="margin-top:18px"><b>{pc(RV['improvement_vs_avg3'])} less error.</b> The gains are biggest where demand swings with the seasons. For steady medicines the simple rule is fine, so Pronta keeps it there.</p></div>
+<p class="note" style="margin-top:14px">Data: "Pharma sales data", Milan Zdravkovi&#263;, Kaggle (CC BY-NC 4.0).</p></div>
+<div class="col" style="flex:1.15"><div class="card"><h2>Error by medicine group: 3-month average &rarr; Pronta</h2>{rows}<p class="note" style="margin:10px 0 0">Grey: 3-month average. Green: Pronta. Amber: the simple rule did better.</p></div></div></div>{foot(6)}</section>""")
     # 7 product
     s.append(f"""<section class="slide" style="padding-top:70px"><div class="kicker">The product</div>
 <h1 style="font-size:54px;margin-bottom:22px">One screen a pharmacist can act on in minutes.</h1>

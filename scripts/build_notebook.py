@@ -131,6 +131,34 @@ ax.axvline(C.BACKTEST_START - 0.5, color='k', alpha=0.3); ax.set_xticks(range(0,
 ax.set_xticklabels([sim.month_label(m) for m in range(0, C.N_MONTHS, 3)])
 ax.set_title(f"{fac.name[f0]}: artemether-lumefantrine packs per month"); ax.legend(frameon=False, fontsize=8, ncol=2)
 plt.tight_layout(); plt.show()"""),
+("md", """### 3b. Does the forecasting approach work on real data?
+
+The simulated test can only show the model learns what the simulation contains. So we also tested the same approach on **real dispensing data**: monthly sales of 8 medicine groups (ATC classes) from one pharmacy's point-of-sale system, 2014 to 2019 ("Pharma sales data", Milan Zdravkovic, Kaggle, CC BY-NC 4.0; see `data/real/README.md`).
+
+The test mirrors live use: at the start of each month from October 2017 to September 2019, retrain on the past only, forecast 0 to 3 months ahead, and compare with what was actually sold. Comparators: the average of the last 3 months (what store-keepers typically use) and "same month last year"."""),
+("code", """from pronta import real_validation as RV
+rdf, rcols = RV.load('../data/real/salesmonthly.csv', '../data/real/salesdaily.csv')
+print('Cleaning:', '; '.join(rdf.attrs['notes']))
+rres = RV.backtest(rdf, rcols)
+rsum, rby = RV.summary(rres)
+print(f"{rsum['n_forecasts']} real forecasts, {rsum['test_from']} to {rsum['test_to']}")
+print(f"Weighted error: Pronta {rsum['wape_pronta']:.0%} | 3-month average {rsum['wape_avg3']:.0%} | same month last year {rsum['wape_last_year']:.0%}")
+print(f"Pronta's error is {rsum['improvement_vs_avg3']:.0%} lower than the 3-month average and {rsum['improvement_vs_last_year']:.0%} lower than last year's figure.")
+rby[['name', 'pronta', 'avg3', 'last_year']].rename(columns={'pronta': 'Pronta', 'avg3': '3-month average', 'last_year': 'Same month last year'}).round(3)"""),
+("code", """fig, axs = plt.subplots(1, 2, figsize=(12, 3.8), gridspec_kw={'width_ratios': [1.6, 1]})
+g = 'N02BE'; one = rres[(rres.series == g) & (rres.h == 0)]
+hist = rdf[['datum', g]]
+axs[0].plot(hist.datum, hist[g], color='k', lw=1.2, label='Actual sales')
+axs[0].plot(pd.to_datetime(one.target), one.avg3, '--', color=AMBER, label='3-month average')
+axs[0].plot(pd.to_datetime(one.target), one.pronta, color=TEAL, lw=2.5, label='Pronta forecast')
+axs[0].set_title('Real pharmacy: paracetamol-type analgesics, units per month'); axs[0].legend(frameon=False, fontsize=8)
+b = rby.sort_values('avg3')
+y = np.arange(len(b))
+axs[1].barh(y + 0.2, b.avg3, 0.4, color=GREY, label='3-month average'); axs[1].barh(y - 0.2, b.pronta, 0.4, color=TEAL, label='Pronta')
+axs[1].set_yticks(y); axs[1].set_yticklabels(b.index); axs[1].set_xlabel('Forecast error (WAPE)'); axs[1].legend(frameon=False, fontsize=8)
+axs[1].set_title('Error by medicine group')
+plt.tight_layout(); plt.show()"""),
+("md", """**What the real data says.** Pronta's approach cuts error by about a third overall, and the gains come where they matter most for waste and stockouts: medicines whose demand swings with the seasons (paracetamol-type analgesics, antihistamines, airway drugs), where a 3-month average is always a step behind. For four steady groups the simple average was as good or better. That is a useful lesson for deployment: for steady medicines, Pronta can keep the simple rule and save its model for the seasonal ones."""),
 ("md", """## 4. The engine: finding at-risk stock and planning transfers
 
 For every facility and medicine, Pronta projects stock forward month by month, first-expiry-first-out, against the forecast. Batches that would expire before they are used are **at risk**; months where the projection runs dry are **deficits**. Transfers are matched within 30 km, at-risk stock first, and a move is kept only if it is worth at least 5x the courier cost (N2,000 + N200 per km) and at least N30,000.

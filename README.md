@@ -10,7 +10,7 @@ Pronta helps a state or LGA logistics unit stop medicines expiring on one shelf 
 - **Pitch deck:** [`docs/Pronta_pitch_deck.pdf`](docs/)
 - **Project proposal:** [`docs/proposal.md`](docs/proposal.md) · **Impact assessment:** [`docs/impact_assessment.md`](docs/impact_assessment.md)
 
-> **About the data.** Facility-level stock data for Lagos is not public, so Pronta runs on a **simulated logistics information system (LMIS)**: 40 fictional facilities in 10 real Lagos LGAs, 18 essential medicines and 24 months (Dec 2024 to Nov 2026). The simulation reproduces the mechanisms reported in supply-chain studies (see [Sources](#sources)). The model sees only what a real LMIS records; true patient demand is used only to score results. All results are estimates to validate on real data in a pilot.
+> **About the data.** The forecast is validated on **real pharmacy dispensing data** (see below). Facility-level stock data for Lagos is not public, so the full system runs on a **simulated logistics information system (LMIS)**: 40 fictional facilities in 10 real Lagos LGAs, 18 essential medicines and 24 months (Dec 2024 to Nov 2026). The simulation reproduces the mechanisms reported in supply-chain studies (see [Sources](#sources)). The model sees only what a real LMIS records; true patient demand is used only to score results. All results are estimates to validate on real data in a pilot.
 
 ---
 
@@ -49,7 +49,8 @@ The last six months were replayed twice from the same starting stock, with the s
 | Stock held at the end | N258m | N128m | −51% (working capital freed) |
 | Cost of the moves | – | N1.7m | 388 courier trips, 4,585 km |
 
-- **Forecast accuracy:** 11% lower weighted absolute percentage error than a 3-month moving average (37% vs 42%).
+- **Forecast tested on real data:** on real monthly sales of 8 medicine groups from one pharmacy (2014 to 2019, 720 forecasts made month by month from past data only), Pronta's forecast error was **19% vs 29%** for a 3-month average (**36% less error**) and 24% for "same month last year". Gains are biggest on seasonal medicines; for a few steady groups the simple average did as well. Data: [`data/real/`](data/real/README.md).
+- **Forecast accuracy in the simulated network:** 11% lower weighted absolute percentage error than a 3-month moving average (37% vs 42%).
 - **Levers:** better orders alone cut procurement by about a fifth but leave expiry unchanged, because most expired stock arrives unrequested. Transfers rescue it.
 - **Robustness:** with forecasts made 30% noisier on purpose, results hold (expired N2.6m, demand met 88%).
 
@@ -94,6 +95,7 @@ data/raw/                 simulated LMIS records and master data
   lmis_monthly.csv        one row per facility x medicine x month (observable fields only)
   stock_batches_end_nov2026.csv   stock on hand by batch and expiry at the decision date
   simulation_truth_demand.csv     true demand, used only to score results
+data/real/                REAL pharmacy dispensing data (Kaggle, CC BY-NC 4.0) used to validate the forecast
 data/processed/           model and engine outputs
   forecast_evaluation.csv, backtest_scenarios.csv, backtest_monthly.csv, backtest_transfers.csv,
   dec2026_transfers.csv, dec2026_status_and_orders.csv, summary.json
@@ -102,6 +104,7 @@ src/pronta/
   config.py               every assumption in one place
   sim.py                  the simulated supply system (current practice)
   engine.py               forecasting, expiry-risk projection, transfer matching, ordering, backtest
+  real_validation.py      the same forecasting approach tested on real pharmacy sales
   pipeline.py             end-to-end run and exports
 scripts/                  run_pipeline.py, build_notebook.py
 docs/                     proposal, impact assessment, pitch deck
