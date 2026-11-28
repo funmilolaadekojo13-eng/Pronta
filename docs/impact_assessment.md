@@ -64,6 +64,20 @@ Weighted absolute percentage error against true demand, 0 to 3 months ahead, Jun
 - 3-month moving average of dispensing (what store-keepers typically use): **42%**
 - 11% less error overall, with the largest gains on ORS, paracetamol and malaria test kits.
 
+## Price check against 2026 Nigerian prices
+
+No official public-sector procurement price list could be downloaded: the NHIA medicines price list page on nhia.gov.ng has no working download, and the April 2025 NHIA list circulates only as a copy on Scribd. We therefore checked Pronta's illustrative unit costs against published 2026 prices:
+
+| Medicine | Pronta's unit cost | Published price | Source |
+|---|---:|---:|---|
+| Artemether-lumefantrine 20/120 mg, pack of 24 | N2,500 | N3,000 to N8,500 per treatment pack (2026); online median N3,615 (Nov 2026) | BusinessDay; ogbogwu.com price index |
+| Paracetamol 500 mg, card of 10 | N200 | about N688 per strip online | ogbogwu.com |
+| Oral rehydration salts, sachet | N200 | N850 online (one listing) | ogbogwu.com price index |
+| Amlodipine 5 mg, pack of 30 | N1,200 | rose from about N3,000 to N5,000 (2024 to 2026) | BusinessDay |
+| Metformin 500 mg, pack of 30 | N1,000 (about N33 per tablet) | N130 per tablet on the NHIA April 2025 list | NHIA Medicine Price List 2025 (Scribd copy) |
+
+Pronta's unit costs sit **below** these prices. Retail prices include pharmacy margins, so public procurement prices should be lower, but the gap suggests the naira figures in this assessment are, if anything, **understated**. Unit volumes (packs, kilograms, stockout days, patient requests) do not depend on prices at all.
+
 ## Assumptions to confirm in a pilot
 
 - Prices are illustrative 2026 naira unit costs.

@@ -123,7 +123,7 @@ docs/                     proposal, impact assessment, pitch deck
 
 ## Assumptions and limitations
 
-- Simulated data, calibrated to published patterns rather than real Lagos records. Prices are illustrative 2026 naira unit costs.
+- Simulated data, calibrated to published patterns rather than real Lagos records. Prices are illustrative 2026 naira unit costs, set below published 2026 retail and NHIA prices, so naira results are likely understated (see the price check in [`docs/impact_assessment.md`](docs/impact_assessment.md)).
 - Supplier lead time is one month on a two-month requisition cycle; orders are filled in whole cartons.
 - Transfers assume a courier at N2,000 + N200/km and no losses in transit. Cold-chain items (oxytocin, insulin) need cold boxes; transfer approval rules must be agreed with the state.
 - True demand is unobservable in practice; the model is trained on dispensing corrected for stockout days.
