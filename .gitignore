@@ -3,3 +3,6 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 .vercel
+
+# Health Track case data (10Alytics, synthetic): download from the Health Track folder into data/case/
+data/case/

@@ -14,6 +14,20 @@ Pronta helps a state or LGA logistics unit stop medicines expiring on one shelf 
 
 ---
 
+## Case data report (Health Track dataset)
+
+**Report:** [pronta-seven.vercel.app/report](https://pronta-seven.vercel.app/report) · PDF: [`docs/Pronta_case_data_report.pdf`](docs/Pronta_case_data_report.pdf)
+
+An evidence review of the hackathon's Health Track dataset (synthetic: 212 fictional regions in 32 countries, quarterly 2018 to 2024), written for the board as the brief asks: executive summary, charts on capacity, supply availability, wastage and procurement and environmental impact (each with the synthetic-data footer), method notes, and recommendations with caveats. Headlines:
+
+- Emergency 4-hour performance fell from 79.7% before the pandemic to 63.0% in 2022 Q3 and was 70.5% in 2024 Q4; ICU occupancy and respiratory illness returned to normal.
+- Elective waits rose from 9.5 to 17.8 weeks (2019 to 2021) in all 32 countries; the UK was still at 15.4 weeks in 2024 against an EU average of 11.5.
+- Beds per 1,000 fell every year (3.42 to 3.22) while length of stay and 30-day readmissions (about 13%) never moved.
+- Burnout peaked in 2022; vacancies rise with burnout (r = 0.58, 1,484 region-years).
+- Among high-income countries, spending per person does not predict emergency flow (r = 0.02). The dataset has no medicine, stock, procurement or waste fields: the layer Pronta adds.
+
+Reproduce: download the five Health Track CSVs into `data/case/` (not committed; they belong to the organisers), then run `python scripts/case_analysis.py` and `python scripts/case_report.py`. Every number is in `data/processed/case_findings.json`.
+
 ## The problem
 
 SDG 12 asks us to cut waste and use resources well. In public health facilities the same medicine often expires in one place while another nearby has none:

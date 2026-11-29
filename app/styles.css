@@ -21,6 +21,8 @@ button{font:inherit;cursor:pointer}
 .tabs button{background:none;border:0;padding:8px 12px;border-radius:8px;color:var(--muted);font-weight:550}
 .tabs button:hover{background:var(--bg);color:var(--ink)}
 .tabs button.active{background:var(--teal-50);color:var(--teal-d)}
+.tabs .tablink{padding:8px 12px;border-radius:8px;color:var(--teal-d);font-weight:550;text-decoration:none}
+.tabs .tablink:hover{background:var(--bg)}
 .pill{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--teal);color:#fff;font-size:11px;line-height:18px;text-align:center}
 .banner{background:#fffaf0;border-bottom:1px solid #f1e3c8;color:#6b4a12;font-size:13px;padding:6px 24px}
 main{max-width:1220px;margin:0 auto;padding:24px;outline:none}

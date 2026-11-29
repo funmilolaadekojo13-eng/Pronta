@@ -1,0 +1,330 @@
+{
+ "icu": {
+  "pre": 71.0282,
+  "acute": 81.2103,
+  "post": 70.944,
+  "change_mean": 10.1821,
+  "change_min": [
+   "Australia",
+   0.3206
+  ],
+  "change_max": [
+   "Egypt",
+   20.1189
+  ],
+  "nigeria": 18.1256
+ },
+ "ed": {
+  "pre": 79.6845,
+  "low_q": "2022 Q3",
+  "low": 63.0126,
+  "last_q": "2024 Q4",
+  "last": 70.5078
+ },
+ "resp": {
+  "pre": 8.6622,
+  "peak_q": "2021 Q1",
+  "peak": 10.9187,
+  "back_q": "2023 Q1",
+  "back": 8.5836,
+  "by_phase": {
+   "Acute Pandemic": 10.4271,
+   "Post-Pandemic": 8.6247,
+   "Pre-Pandemic": 8.6622,
+   "Recovery": 9.1591
+  }
+ },
+ "elective": {
+  "y2019": 9.4533,
+  "y2021": 17.7741,
+  "change_mean": 8.3208,
+  "change_median": 7.9575,
+  "rel_mean": 0.8785,
+  "n_similar": 19,
+  "similar_lo": 5.6625,
+  "similar_hi": 10.8825,
+  "min": [
+   "New Zealand",
+   1.2188
+  ],
+  "max": [
+   "France",
+   22.51
+  ],
+  "rising": 32
+ },
+ "nordic": {
+  "base2019": {
+   "Sweden": 8.7888,
+   "Norway": 7.7525,
+   "Denmark": 9.3187,
+   "Finland": 8.3863,
+   "Germany": 8.8275
+  },
+  "q2024": {
+   "Denmark": 9.235,
+   "Finland": 8.45,
+   "Germany": 8.985,
+   "Norway": 7.61,
+   "Sweden": 8.325
+  },
+  "back_within10": {
+   "Sweden": "2022 Q3",
+   "Norway": "2022 Q4",
+   "Denmark": "2022 Q3",
+   "Finland": "2022 Q3",
+   "Germany": "2022 Q3"
+  }
+ },
+ "uk_elective": {
+  "uk": {
+   "2018": 7.7308,
+   "2019": 7.8,
+   "2020": 11.8392,
+   "2021": 13.7925,
+   "2022": 14.9008,
+   "2023": 15.6117,
+   "2024": 15.4217
+  },
+  "eu": {
+   "2018": 8.9403,
+   "2019": 8.9494,
+   "2020": 13.4787,
+   "2021": 19.3781,
+   "2022": 14.9475,
+   "2023": 12.6544,
+   "2024": 11.5065
+  },
+  "uk_vs_2019_2024": 1.9771
+ },
+ "spend": {
+  "uk": {
+   "2018": 4275.6377,
+   "2019": 4414.7797,
+   "2020": 4583.021,
+   "2021": 4752.0642,
+   "2022": 4895.372,
+   "2023": 5111.8046,
+   "2024": 5276.4145
+  },
+  "eu": {
+   "2018": 4984.3525,
+   "2019": 5165.9087,
+   "2020": 5343.6237,
+   "2021": 5527.315,
+   "2022": 5732.8825,
+   "2023": 5924.835,
+   "2024": 6131.89
+  },
+  "ratio": {
+   "2018": 0.8578,
+   "2019": 0.8546,
+   "2020": 0.8577,
+   "2021": 0.8597,
+   "2022": 0.8539,
+   "2023": 0.8628,
+   "2024": 0.8605
+  },
+  "period_uk": 4758.4419,
+  "period_eu": 5544.4011
+ },
+ "beds": {
+  "y2018": 3.4201,
+  "y2024": 3.2246,
+  "by_income": {
+   "High income": -0.0572,
+   "Upper middle income": -0.0553,
+   "Lower middle income": -0.0577,
+   "Low income": -0.0653
+  },
+  "by_income_2024": {
+   "High income": 4.4527,
+   "Low income": 0.6263,
+   "Lower middle income": 1.0896,
+   "Upper middle income": 2.3441
+  },
+  "falling_every_year": true
+ },
+ "flat": {
+  "alos_min": 6.9577,
+  "alos_max": 6.9891,
+  "readm_min": 13.1101,
+  "readm_max": 13.2315,
+  "readm_phase": {
+   "Acute Pandemic": 13.0911,
+   "Post-Pandemic": 13.1433,
+   "Pre-Pandemic": 13.194,
+   "Recovery": 13.1336
+  },
+  "alos_phase": {
+   "Acute Pandemic": 6.9931,
+   "Post-Pandemic": 6.9693,
+   "Pre-Pandemic": 6.9631,
+   "Recovery": 6.9685
+  }
+ },
+ "workforce": {
+  "burnout": {
+   "2018": 57.8617,
+   "2019": 60.0511,
+   "2020": 65.3574,
+   "2021": 68.8966,
+   "2022": 72.2207,
+   "2023": 67.3945,
+   "2024": 63.3966
+  },
+  "peak_year": 2022,
+  "peak": 72.2207,
+  "r": 0.5798,
+  "r_within": 0.7273,
+  "n": 1484,
+  "slope_per10": 2.8726,
+  "uk_vac": {
+   "2018": 9.2367,
+   "2019": 9.5533,
+   "2020": 11.9334,
+   "2021": 14.8133,
+   "2022": 16.2533,
+   "2023": 14.1833,
+   "2024": 13.46
+  },
+  "eu_vac": {
+   "2018": 6.253,
+   "2019": 6.5635,
+   "2020": 7.6485,
+   "2021": 9.0485,
+   "2022": 9.838,
+   "2023": 8.3915,
+   "2024": 7.2345
+  },
+  "uk_vac_ratio": {
+   "2018": 1.4772,
+   "2019": 1.4555,
+   "2020": 1.5602,
+   "2021": 1.6371,
+   "2022": 1.6521,
+   "2023": 1.6902,
+   "2024": 1.8605
+  },
+  "uk_burn_drop": -4.2601,
+  "hi_burn_drop": -8.7023,
+  "uk_smallest_drop": true
+ },
+ "spend_flow": {
+  "r_ed_all": 0.5828,
+  "r_ed_hi": 0.0182,
+  "r_el_hi": -0.4147,
+  "ed_hi_min": [
+   "Australia",
+   63.94
+  ],
+  "ed_hi_max": [
+   "Finland",
+   82.8025
+  ]
+ },
+ "nigeria": {
+  "Hospital beds": {
+   "nigeria": 0.4828,
+   "avg32": 3.2246,
+   "share": 0.1497
+  },
+  "Doctors": {
+   "nigeria": 0.409,
+   "avg32": 2.7114,
+   "share": 0.1508
+  },
+  "Nurses and midwives": {
+   "nigeria": 0.937,
+   "avg32": 7.9312,
+   "share": 0.1181
+  },
+  "Health spending": {
+   "nigeria": 79.55,
+   "avg32": 4145.5397,
+   "share": 0.0192
+  }
+ },
+ "disease": {
+  "cardiovascular_prevalence_pct": {
+   "African Region": {
+    "y2018": 2.5699,
+    "y2024": 3.4044
+   },
+   "Eastern Mediterranean Region": {
+    "y2018": 6.0598,
+    "y2024": 6.852
+   },
+   "European Region": {
+    "y2018": 10.1707,
+    "y2024": 11.0749
+   },
+   "Region of the Americas": {
+    "y2018": 7.3161,
+    "y2024": 8.1698
+   },
+   "South-East Asia Region": {
+    "y2018": 4.4375,
+    "y2024": 5.5768
+   },
+   "Western Pacific Region": {
+    "y2018": 8.7747,
+    "y2024": 9.6091
+   }
+  },
+  "diabetes_prevalence_pct": {
+   "African Region": {
+    "y2018": 4.4331,
+    "y2024": 5.1786
+   },
+   "Eastern Mediterranean Region": {
+    "y2018": 20.7722,
+    "y2024": 21.4375
+   },
+   "European Region": {
+    "y2018": 6.4606,
+    "y2024": 7.1554
+   },
+   "Region of the Americas": {
+    "y2018": 11.0871,
+    "y2024": 11.8403
+   },
+   "South-East Asia Region": {
+    "y2018": 9.7058,
+    "y2024": 10.4795
+   },
+   "Western Pacific Region": {
+    "y2018": 7.365,
+    "y2024": 8.0965
+   }
+  },
+  "cancer": {
+   "High income": {
+    "y2018": 663.7099,
+    "y2024": 688.0671,
+    "change": 0.0367
+   },
+   "Low income": {
+    "y2018": 77.2469,
+    "y2024": 68.6019,
+    "change": -0.1119
+   },
+   "Lower middle income": {
+    "y2018": 85.9106,
+    "y2024": 89.6631,
+    "change": 0.0437
+   },
+   "Upper middle income": {
+    "y2018": 239.8675,
+    "y2024": 255.109,
+    "change": 0.0635
+   }
+  }
+ },
+ "robustness_plain_mean": {
+  "ED low (points)": 0.1536,
+  "ICU rise (points)": 0.0305,
+  "Elective 2021 mean (weeks)": 0.0643,
+  "UK elective 2024 (weeks)": 0.07
+ }
+}

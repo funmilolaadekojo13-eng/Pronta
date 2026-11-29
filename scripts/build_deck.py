@@ -85,8 +85,10 @@ COLD_MOVES = sum(1 for t in TR if MED[t["item"]]["cold_chain"] == "True")
 # The case dataset (10Alytics Global Hackathon 2026, synthetic): 2024 averages. Nigeria = mean of its
 # 4 regions; "average" = mean of the 32 country means. Health spend from fact_health_performance.csv,
 # beds from the same table.
-CASE_NG_SPEND, CASE_AVG_SPEND = 80.19, 4146.79
-CASE_NG_BEDS, CASE_AVG_BEDS = 0.48, 3.22
+# Read from scripts/case_analysis.py's output (population-weighted country values) so the deck and the report agree.
+_CF = json.load(open(os.path.join(PROC, "case_findings.json")))["nigeria"]
+CASE_NG_SPEND, CASE_AVG_SPEND = _CF["Health spending"]["nigeria"], _CF["Health spending"]["avg32"]
+CASE_NG_BEDS, CASE_AVG_BEDS = _CF["Hospital beds"]["nigeria"], _CF["Hospital beds"]["avg32"]
 
 
 def m(x, d=1):
@@ -271,8 +273,8 @@ def slides():
 <div class="lbl">The case data, seen from Nigeria</div>
 <div style="margin-top:22px"><span class="mid">${CASE_NG_SPEND:,.0f}</span><p class="cap">health spending per person in Nigeria&rsquo;s regions in 2024, against about ${round(CASE_AVG_SPEND, -1):,.0f} averaged across the 32 countries</p></div>
 <div style="margin-top:24px"><span class="mid">{CASE_NG_BEDS:.2f}</span><p class="cap">hospital beds per 1,000 people, against {CASE_AVG_BEDS:.1f} on average</p></div>
-<div style="margin-top:auto;border-top:1px solid rgba(255,255,255,.18);padding-top:20px"><p class="cap" style="margin-top:0"><b style="color:#fff">No medicine fields.</b> The case data tracks beds, staff, spending and outcomes, not medicines or stock. Pronta adds that layer, where every wasted naira counts.</p></div></div></div>""",
-        f"Case data: the synthetic dataset for the 10Alytics Global Hackathon 2026 (Nigeria = mean of its 4 regions, 2024); not real-world evidence. Pronta figures: our simulated six-month replay. Targets: UN SDG 12."))
+<div style="margin-top:auto;border-top:1px solid rgba(255,255,255,.18);padding-top:20px"><p class="cap" style="margin-top:0"><b style="color:#fff">No medicine fields.</b> The case data tracks beds, staff, spending and outcomes, not medicines or stock. Pronta adds that layer, where every wasted naira counts.</p><p class="note" style="color:{AQUA};margin-top:10px">Our full case-data report: {TEAM['live_link']}/report</p></div></div></div>""",
+        f"Case data: the synthetic dataset for the 10Alytics Global Hackathon 2026 (Nigeria = population-weighted mean of its 4 regions, 2024); not real-world evidence. Full analysis of the case data: {TEAM['live_link']}/report. Pronta figures: our simulated six-month replay. Targets: UN SDG 12."))
 
     # 04 insight / why now
     out.append(frame(4, f"""
