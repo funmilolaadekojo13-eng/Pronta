@@ -175,8 +175,8 @@ Only expired stock avoided is counted as a recurring saving; the fall in stock h
 **Team Outliers**
 
 - Adekojo Oluwafunmilola, team lead and researcher
-- Olatoye Alfred, head of operations
-- Mariam Micheal, logistics
+- Olatoye Alfred
+- Mariam Micheal
 
 ## License
 

@@ -220,7 +220,7 @@ def frame(n, body, src="", hero=False):
 def slides():
     out = []
     names = "".join(f'<div style="margin-right:56px"><div style="font-size:28px;font-weight:700">{n}</div>'
-                    f'<div class="note" style="margin-top:4px">{r}</div></div>'
+                    + (f'<div class="note" style="margin-top:4px">{r}</div>' if r else "") + '</div>'
                     for n, r in zip(TEAM["members"], TEAM["roles"]))
 
     # 01 cover / hook (rules: team name and all member names on the title slide)
