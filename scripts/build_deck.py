@@ -104,7 +104,7 @@ def img(name):
         return "data:image/png;base64," + base64.b64encode(fh.read()).decode()
 
 
-def ensure_card(name="move_card_t038.png", src_name="Mushin PHC 2", dst_name="Kosofe Secondary 1", item_value="0", lga="Mushin"):
+def ensure_card(name="move_card_t038_v2.png", src_name="Mushin PHC 2", dst_name="Kosofe Secondary 1", item_value="0", lga="Mushin"):
     """Screenshot the example move card from the dashboard in app/, if it is not already in deck_assets."""
     path = os.path.join(ASSETS, name)
     if os.path.exists(path):
@@ -311,12 +311,12 @@ def slides():
 <div class="k">The product</div>
 <h1>One clear decision per card.</h1>
 <p class="lead">Each month Pronta lists the moves worth making, highest value first. This card comes from the working demo, run on our simulated network in the planned pilot area.</p>
-<img class="shot" src="{img('move_card_t038.png')}" style="margin-top:34px">
-<div class="row" style="margin-top:36px;gap:24px">
+<img class="shot" src="{img('move_card_t038_v2.png')}" style="margin:24px auto 0;width:88%">
+<div class="row" style="margin-top:24px;gap:24px">
 {step(1, 'What and where', 'From which facility to which, how much, how far, and what it is worth against the courier cost', 'c-d')}
 {step(2, 'Why', 'A plain sentence a pharmacist can check: when it expires, who runs short, how many days it covers', 'c-p')}
 {step(3, 'Act', 'Approve or reject. Approved moves go out as a transfer note, or straight to WhatsApp', 'c-d')}</div>
-<div class="row" style="margin-top:28px;gap:50px;align-items:flex-end">
+<div class="row" style="margin-top:18px;gap:50px;align-items:flex-end">
 <div><p style="font-size:26px;color:{NAVY}">December plan, {N_FAC} simulated facilities: <b>{N_MOVES} moves</b> &middot; <b class="tp">{m(MOVED)}</b> of stock put to use &middot; courier {m(COURIER_DEC)}</p>
 <p class="note" style="margin-top:4px">{COLD_MOVES} of these are insulin or oxytocin, which must travel in a cold box.</p></div>
 <p style="margin-left:auto;font-size:26px;white-space:nowrap"><span class="note">Working demo&ensp;</span><b class="tp">{TEAM['live_link']}</b></p></div>"""))
