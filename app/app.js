@@ -323,11 +323,18 @@
         }).join("") + '</tbody></table></div><p class="callout mt">The biggest gains are on medicines whose demand swings with the seasons, where a 3-month average is always a step behind. For a few steady groups the simple average did as well, so Pronta can keep the simple rule there and use its model where it pays.</p></div>';
     }
     var A = D.accuracy, maxw = 0; A.by_item.forEach(function (r) { maxw = Math.max(maxw, r.wape_naive, r.wape_ml); });
-    h += '<div class="card mt"><h2>Forecast accuracy in the simulated network</h2><p class="small muted">Weighted absolute percentage error against true demand, 0 to 3 months ahead, June to November 2026. Lower is better. Overall: Pronta ' + pct(A.wape_ml) + " vs " + pct(A.wape_naive) + " for a 3-month average (" + pct(A.improvement) + ' less error).</p><div class="tablewrap"><table><thead><tr><th>Medicine</th><th style="width:50%">Error</th><th class="n">3-month average</th><th class="n">Pronta</th></tr></thead><tbody>' +
-      A.by_item.slice().sort(function (a, b) { return (b.wape_naive - b.wape_ml) - (a.wape_naive - a.wape_ml); }).map(function (r) {
-        var it = IT.filter(function (x) { return x.id === r.item; })[0];
-        return "<tr><td>" + esc(it.name) + '</td><td><div class="bar"><i style="width:' + (100 * r.wape_naive / maxw) + '%;background:#9aa0a6"></i></div><div class="bar" style="margin-top:4px"><i style="width:' + (100 * r.wape_ml / maxw) + '%"></i></div></td><td class="n">' + pct(r.wape_naive) + '</td><td class="n"><b>' + pct(r.wape_ml) + "</b></td></tr>";
-      }).join("") + "</tbody></table></div></div>";
+    var sorted = A.by_item.slice().sort(function (a, b) { return (b.wape_naive - b.wape_ml) - (a.wape_naive - a.wape_ml); });
+    var wins = sorted.filter(function (r) { return r.wape_ml < r.wape_naive; }).length, rest = sorted.length - wins;
+    var worst = 0; sorted.forEach(function (r) { worst = Math.max(worst, r.wape_ml - r.wape_naive); });
+    var nameOf = function (id) { return IT.filter(function (x) { return x.id === id; })[0].name; }, best = sorted[0];
+    h += '<div class="card mt"><h2>Forecast accuracy in the simulated network</h2><p class="small muted">Weighted absolute percentage error against true demand, 0 to 3 months ahead, June to November 2026. Lower is better.</p>' +
+      '<div class="grid g3">' + kpi("teal", "Overall forecast error", pct(A.wape_ml), "against " + pct(A.wape_naive) + " for a 3-month average (" + pct(A.improvement) + " less)") +
+      kpi("teal", "Medicines where Pronta did better", wins + " of " + sorted.length, rest ? "the other " + rest + " within " + Math.max(1, Math.round(worst * 100)) + " point" + (Math.round(worst * 100) > 1 ? "s" : "") + " of the average" : "every medicine") +
+      kpi("blue", "Biggest gain", esc(nameOf(best.item)), pct(best.wape_naive) + " error down to " + pct(best.wape_ml)) + "</div>" +
+      '<details class="more"><summary>Show all ' + sorted.length + ' medicines</summary><div class="tablewrap"><table><thead><tr><th>Medicine</th><th style="width:50%">Error</th><th class="n">3-month average</th><th class="n">Pronta</th></tr></thead><tbody>' +
+      sorted.map(function (r) {
+        return "<tr><td>" + esc(nameOf(r.item)) + '</td><td><div class="bar"><i style="width:' + (100 * r.wape_naive / maxw) + '%;background:#9aa0a6"></i></div><div class="bar" style="margin-top:4px"><i style="width:' + (100 * r.wape_ml / maxw) + '%"></i></div></td><td class="n">' + pct(r.wape_naive) + '</td><td class="n"><b>' + pct(r.wape_ml) + "</b></td></tr>";
+      }).join("") + "</tbody></table></div></details></div>";
     view.innerHTML = h;
   }
 
