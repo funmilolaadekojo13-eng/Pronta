@@ -7,7 +7,8 @@
   var STATUS_ORDER = { short: 3, expiring: 2, overstocked: 1, ok: 0 };
   var STATUS_LABEL = { short: "Will run short", expiring: "Will expire unused", overstocked: "Over 6 months' stock", ok: "OK" };
   var REASON_LABEL = { expiry: "Rescue expiring stock", use_first: "Use before expiry", stockout: "Prevent a stockout" };
-  var COLORS = { short: "#b42318", expiring: "#b45309", overstocked: "#3456c8", ok: "#2f7d4f", teal: "#0f766e", grey: "#9aa0a6" };
+  var COLORS = { short: "#b42318", expiring: "#b45309", overstocked: "#3F6E99", ok: "#2f7d4f", teal: "#0f766e", grey: "#9DB0BA" };
+  var GRID = "#e4eaee", TICK = "#8a9ba5", LABEL = "#566b77";
   var LS_KEY = "pronta-decisions-v1";
   var state = { tab: "overview", fac: null, item: null, tShown: 20,
                 tf: { item: "", lga: "", reason: "", sort: "value" } };
@@ -20,6 +21,13 @@
     return "₦" + n0(x);
   }
   function pct(x) { return Math.round(x * 100) + "%"; }
+  function nairaK(x) { x = Math.abs(x); return x >= 1e6 ? "\u20a6" + (x / 1e6).toFixed(1) + "m" : x >= 1e3 ? "\u20a6" + Math.round(x / 1e3) + "k" : "\u20a6" + n0(x); }
+  function niceAxis(max) {
+    if (!(max > 0)) return { max: 1, step: 0.25 };
+    var raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+    return { max: Math.ceil(max / st) * st, step: st };
+  }
   function chip(status, label) { return '<span class="chip c-' + status + '">' + esc(label || STATUS_LABEL[status] || status) + "</span>"; }
   function loadDecisions() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) { return {}; } }
   function saveDecisions(d) { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch (e) { /* storage unavailable: keep in memory */ } }
@@ -45,21 +53,23 @@
 
   // ------------------------------------------------------------ charts (SVG)
   function lineChart(opts) {
-    var W = opts.w || 640, H = opts.h || 230, m = { l: 52, r: 14, t: 14, b: 34 };
+    var W = opts.w || 640, H = opts.h || 230, m = { l: 48, r: 22, t: 14, b: 32 }, fs = W < 500 ? 12.5 : 11;
     var iw = W - m.l - m.r, ih = H - m.t - m.b, n = opts.labels.length;
     var max = 0; opts.series.forEach(function (s) { s.values.forEach(function (v) { if (v > max) max = v; }); });
-    max = max * 1.12 || 1;
+    var ax = niceAxis(max * 1.05); max = ax.max;
+    var yrs = {}; opts.labels.forEach(function (lb) { yrs[String(lb).slice(-4)] = 1; });
+    var oneYear = Object.keys(yrs).length === 1;
     var x = function (k) { return m.l + (n === 1 ? iw / 2 : (k * iw) / (n - 1)); };
     var y = function (v) { return m.t + ih - (v / max) * ih; };
     var g = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(opts.title || "chart") + '">';
-    for (var k = 0; k <= 4; k++) {
-      var v = (max * k) / 4, yy = y(v);
-      g += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="#e2e6e2"/>';
-      g += '<text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#8a9895">' + (opts.fmt ? opts.fmt(v) : n0(v)) + "</text>";
+    for (var v = 0; v <= max + 1e-9; v += ax.step) {
+      var yy = y(v);
+      g += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="' + GRID + '"/>';
+      g += '<text x="' + (m.l - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="' + fs + '" fill="' + TICK + '">' + (opts.fmt ? opts.fmt(v) : n0(v)) + "</text>";
     }
-    var step = Math.ceil(n / (W < 500 ? 3 : 8));
+    var step = oneYear ? 1 : Math.ceil(n / (W < 500 ? 3 : 8));
     opts.labels.forEach(function (lb, k) {
-      if (k % step === 0 || k === n - 1) g += '<text x="' + x(k) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#5d6d69">' + esc(lb) + "</text>";
+      if (k % step === 0 || k === n - 1) g += '<text x="' + x(k) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="' + fs + '" fill="' + LABEL + '">' + esc(oneYear ? String(lb).slice(0, 3) : lb) + "</text>";
     });
     opts.series.forEach(function (s) {
       var d = s.values.map(function (v, k) { return (k ? "L" : "M") + x(k).toFixed(1) + " " + y(v).toFixed(1); }).join(" ");
@@ -74,28 +84,36 @@
   function historyChart(f, i) {
     var h = D.history[f + "-" + i], st = statusOf(f, i);
     var labels = D.history_months.concat(D.forecast_months), n = labels.length, nh = h.d.length;
-    var W = 720, H = 240, m = { l: 46, r: 10, t: 14, b: 36 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
-    var vals = h.d.concat(st.forecast), max = Math.max.apply(null, vals.concat(h.e)) * 1.15 || 1;
+    var W = 720, H = 290, m = { l: 46, r: 24, t: 16, b: 36 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+    var vals = h.d.concat(st.forecast), ax = niceAxis(Math.max.apply(null, vals.concat(h.e)) * 1.08), max = ax.max;
     var bw = iw / n;
     var y = function (v) { return m.t + ih - (v / max) * ih; };
     var g = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Dispensing history and forecast">';
-    for (var k = 0; k <= 4; k++) {
-      var v = (max * k) / 4;
-      g += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e2e6e2"/>';
-      g += '<text x="' + (m.l - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#8a9895">' + n0(v) + "</text>";
+    for (var v = 0; v <= max + 1e-9; v += ax.step) {
+      g += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + GRID + '"/>';
+      g += '<text x="' + (m.l - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="' + TICK + '">' + n0(v) + "</text>";
     }
     vals.forEach(function (v, k) {
       var x0 = m.l + k * bw + 2, fc = k >= nh;
-      var col = fc ? "#0f766e" : (h.s[k] > 0 ? "#e8a39b" : "#b9c0bd");
+      var col = fc ? "#0f766e" : (h.s[k] > 0 ? "#e8a39b" : "#c3d0d7");
       g += '<rect x="' + x0 + '" y="' + y(v) + '" width="' + (bw - 4) + '" height="' + (m.t + ih - y(v)) + '" rx="2" fill="' + col + '"' + (fc ? ' fill-opacity=".85"' : "") + "><title>" +
         esc(labels[k] + ": " + (fc ? "forecast " + n0(v) : n0(v) + " dispensed" + (h.s[k] > 0 ? ", out of stock " + h.s[k] + " days" : "") + (h.e[k] > 0 ? ", " + n0(h.e[k]) + " expired" : ""))) + "</title></rect>";
+      if (!fc && v === 0 && h.s[k] > 0) g += '<rect x="' + x0 + '" y="' + (m.t + ih - 3) + '" width="' + (bw - 4) + '" height="3" rx="1.5" fill="#e8a39b"><title>' + esc(labels[k] + ": nothing dispensed, out of stock " + h.s[k] + " days") + "</title></rect>";
       if (!fc && h.e[k] > 0) g += '<circle cx="' + (x0 + (bw - 4) / 2) + '" cy="' + y(h.e[k]) + '" r="4.5" fill="#b45309" stroke="#fff"><title>' + esc(labels[k] + ": " + n0(h.e[k]) + " expired") + "</title></circle>";
-      if (k % 3 === 0 || k === n - 1) g += '<text x="' + (x0 + (bw - 4) / 2) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10.5" fill="#5d6d69">' + esc(labels[k]) + "</text>";
+      if (k % 3 === 0 || k === n - 1) g += '<text x="' + (x0 + (bw - 4) / 2) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10.5" fill="' + LABEL + '">' + esc(labels[k]) + "</text>";
     });
     var xs = m.l + nh * bw;
-    g += '<line x1="' + xs + '" x2="' + xs + '" y1="' + m.t + '" y2="' + (m.t + ih) + '" stroke="#0d1f1c" stroke-opacity=".25" stroke-dasharray="3 3"/>';
+    g += '<line x1="' + xs + '" x2="' + xs + '" y1="' + m.t + '" y2="' + (m.t + ih) + '" stroke="#0F2B3D" stroke-opacity=".25" stroke-dasharray="3 3"/>';
     g += '<text x="' + (xs + 4) + '" y="' + (m.t + 10) + '" font-size="11" fill="#0f766e">Forecast</text></svg>';
-    return '<div class="chart">' + g + '<div class="legend"><span><i class="dot" style="background:#b9c0bd"></i>Dispensed</span><span><i class="dot" style="background:#e8a39b"></i>Month with a stockout</span><span><i class="dot" style="background:#b45309"></i>Expired (units)</span><span><i class="dot" style="background:#0f766e"></i>Pronta forecast</span></div></div>';
+    var last = function (a) { return a.slice(-12); }, sum = function (a) { return a.reduce(function (p, q) { return p + q; }, 0); };
+    var it = IT[i], d12 = sum(last(h.d)), so12 = last(h.s).filter(function (x) { return x > 0; }).length, ex12 = sum(last(h.e));
+    var hasExp = h.e.some(function (x) { return x > 0; });
+    var cell = function (l, v) { return "<div><div class=\"fl\">" + l + '</div><div class="fv">' + v + "</div></div>"; };
+    return '<div class="chart">' + g + '<div class="legend"><span><i class="dot" style="background:#c3d0d7"></i>Dispensed</span><span><i class="dot" style="background:#e8a39b"></i>Month with a stockout</span>' +
+      (hasExp ? '<span><i class="dot" style="background:#b45309"></i>Expired (units)</span>' : "") + '<span><i class="dot" style="background:#0f766e"></i>Pronta forecast</span></div>' +
+      '<div class="hstats">' + cell("Dispensed, last 12 months", n0(d12) + ' <span class="small muted">' + esc(it.units) + "</span>") +
+      cell("Months with a stockout", so12 + ' <span class="small muted">of 12</span>') +
+      cell("Expired, last 12 months", ex12 ? naira(ex12 * it.cost) : "None") + "</div></div>";
   }
 
   function mapSvg(opts) {
@@ -106,55 +124,56 @@
     var sx = (W - 2 * pad) / (x1 - x0), sy = (H - 2 * pad) / (y1 - y0), s = Math.min(sx, sy);
     var px = function (lon) { return pad + (lon - x0) * s + ((W - 2 * pad) - (x1 - x0) * s) / 2; };
     var py = function (lat) { return H - pad - (lat - y0) * s - ((H - 2 * pad) - (y1 - y0) * s) / 2; };
-    var g = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Map of facilities"><rect width="' + W + '" height="' + H + '" rx="10" fill="#f3f6f4"/>';
+    var g = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Map of facilities"><rect width="' + W + '" height="' + H + '" rx="10" fill="#f1f5f7"/>';
     var routes = opts.routes || [];
     routes.forEach(function (t) {
       var a = FAC[t.src], b = FAC[t.dst];
-      g += '<line x1="' + px(a.lon) + '" y1="' + py(a.lat) + '" x2="' + px(b.lon) + '" y2="' + py(b.lat) + '" stroke="#0f766e" stroke-opacity="' + (opts.highlight ? ".9" : ".16") + '" stroke-width="' + (opts.highlight ? 3 : 1.2) + '"/>';
+      g += '<line x1="' + px(a.lon) + '" y1="' + py(a.lat) + '" x2="' + px(b.lon) + '" y2="' + py(b.lat) + '" stroke="#0f766e" stroke-opacity="' + (opts.highlight ? ".9" : ".42") + '" stroke-width="' + (opts.highlight ? 3 : 1.6) + '" stroke-linecap="round"/>';
     });
     var seen = {};
     FAC.forEach(function (f, k) {
       var st = worstStatus(k), r = f.type === "Secondary" ? 8 : 5.5;
       var dim = opts.focus != null && opts.focus.indexOf(k) < 0;
-      g += '<circle class="fac" data-f="' + k + '" cx="' + px(f.lon) + '" cy="' + py(f.lat) + '" r="' + r + '" fill="' + COLORS[st] + '" fill-opacity="' + (dim ? ".25" : ".9") + '" stroke="#fff" stroke-width="1.5" style="cursor:pointer"><title>' + esc(f.name) + "</title></circle>";
-      if (!seen[f.lga] && f.type === "Secondary") { seen[f.lga] = 1; var below = f.lga === "Surulere" || f.lga === "Eti-Osa"; g += '<text x="' + (px(f.lon) + 10) + '" y="' + (py(f.lat) + (below ? 16 : -8)) + '" font-size="11.5" font-weight="600" fill="#3d4d49" paint-order="stroke" stroke="#f3f6f4" stroke-width="3">' + esc(f.lga) + "</text>"; }
+      g += '<circle class="fac" data-f="' + k + '" cx="' + px(f.lon) + '" cy="' + py(f.lat) + '" r="' + r + '" fill="' + COLORS[st] + '" fill-opacity="' + (dim ? ".25" : ".85") + '" stroke="#fff" stroke-width="1.5" style="cursor:pointer"><title>' + esc(f.name) + "</title></circle>";
+      if (!seen[f.lga] && f.type === "Secondary") { seen[f.lga] = 1; var below = f.lga === "Surulere" || f.lga === "Eti-Osa"; g += '<text x="' + (px(f.lon) + 10) + '" y="' + (py(f.lat) + (below ? 16 : -8)) + '" font-size="11.5" font-weight="600" fill="#3b5563" paint-order="stroke" stroke="#f1f5f7" stroke-width="3">' + esc(f.lga) + "</text>"; }
     });
     g += "</svg>";
-    return '<div class="map">' + g + '<div class="legend"><span><i class="dot" style="background:' + COLORS.short + '"></i>Mainly running short</span><span><i class="dot" style="background:' + COLORS.expiring + '"></i>Mainly stock expiring unused</span><span><i class="dot" style="background:' + COLORS.overstocked + '"></i>Overstocked</span><span><i class="dot" style="background:' + COLORS.ok + '"></i>Under \u20a6100k at stake</span><span>Larger dot: secondary facility</span></div></div>';
+    return '<div class="map">' + g + '<div class="legend"><span><i class="dot" style="background:' + COLORS.short + '"></i>Mainly running short</span><span><i class="dot" style="background:' + COLORS.expiring + '"></i>Mainly stock expiring unused</span><span><i class="dot" style="background:' + COLORS.overstocked + '"></i>Overstocked</span><span><i class="dot" style="background:' + COLORS.ok + '"></i>Under \u20a6100k at stake</span></div></div>';
   }
 
   // ------------------------------------------------------------ totals
   function totals() {
-    var risk = 0, short = 0, ordB = 0, ordP = 0, riskFac = {};
+    var risk = 0, short = 0, ordB = 0, ordP = 0, riskFac = {}, shortFac = {};
     ST.forEach(function (s) {
       var c = IT[s.i].cost;
-      risk += s.at_risk * c; if (s.deficit > 0) short++;
+      risk += s.at_risk * c; if (s.deficit > 0) { short++; shortFac[s.f] = 1; }
       if (s.at_risk > 0) riskFac[s.f] = 1;
       ordB += s.baseline_order * c; ordP += s.pronta_order * c;
     });
     var tv = 0, tc = 0; TR.forEach(function (t) { tv += t.value; tc += t.cost; });
-    return { risk: risk, short: short, ordB: ordB, ordP: ordP, tv: tv, tc: tc, riskFac: Object.keys(riskFac).length };
+    return { risk: risk, short: short, ordB: ordB, ordP: ordP, tv: tv, tc: tc, riskFac: Object.keys(riskFac).length, shortFac: Object.keys(shortFac).length };
   }
 
   // ------------------------------------------------------------ views
   function overview() {
     var T = totals(), I = D.insights, sc = D.backtest.scenarios, c0 = sc["Current practice"], p = sc["Pronta"];
+    var NMAP = 30, top = TR.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, NMAP);
     var h = '<h1>' + esc(D.generated_for) + " plan for the network</h1>" +
       '<p class="sub">Pronta forecast every facility\'s use of 18 essential medicines, projected each batch forward, and found where stock will expire unused and where it will run out. Here is what to do this month.</p>' +
-      '<div class="grid g4">' +
-      kpi("amber", "Stock that will expire unused", naira(T.risk), "in the next 6 months, at " + T.riskFac + " facilities") +
-      kpi("red", "Medicines about to run short", n0(T.short), "facility-medicine pairs this month") +
-      kpi("teal", "Moves recommended", n0(TR.length), naira(T.tv) + " of medicine for " + naira(T.tc) + " courier cost") +
-      kpi("blue", "December orders", naira(T.ordP), "instead of " + naira(T.ordB) + " under current practice") +
+      '<div class="grid g4 kpis">' +
+      kpi("navy", "Stock that will expire unused", naira(T.risk), "in the next 6 months, at " + T.riskFac + " facilities") +
+      kpi("navy", "Medicines about to run short", n0(T.short), "facility\u2013medicine pairs, at " + T.shortFac + " facilities") +
+      kpi("teal", "Stock the moves put to use", naira(T.tv), n0(TR.length) + " moves for " + naira(T.tc) + " courier cost") +
+      kpi("teal", esc(D.generated_for.split(" ")[0]) + " orders with Pronta", naira(T.ordP), "instead of " + naira(T.ordB) + " under current practice") +
       "</div>" +
-      '<div class="grid g21 mt"><div class="card"><h2>Where the problems are</h2>' + mapSvg({ routes: TR }) + '<p class="small muted">Lines are this month\'s recommended moves. Click a facility to open it.</p></div>' +
-      '<div class="card"><h2>Why this matters</h2><p class="small muted" style="margin:0 0 4px">Published evidence</p><ul class="insights">' +
+      '<div class="grid g21 mt"><div class="card"><h2>Where the problems are</h2>' + mapSvg({ routes: top }) + '<p class="small muted" style="margin-bottom:0">Lines show the ' + NMAP + " highest-value of this month\'s " + TR.length + ' moves. Larger dots are secondary facilities. Click any facility to open it.</p></div>' +
+      '<div class="card stack"><h2>Why this matters</h2><p class="small muted" style="margin:0 0 4px">Published evidence</p><ul class="insights">' +
       ins("85%", "of medicines had a <b>stockout</b> and 50% were <b>overstocked</b> in the same 8 public facilities over a year. <span class=\"muted small\">South Africa, BMC Health Services Research 2023</span>") +
       ins("60%", "of Nigerian public facilities surveyed had <b>no inventory control system</b>. <span class=\"muted small\">University of Jos survey</span>") +
       '</ul><p class="small muted" style="margin:14px 0 4px">In our simulated test network</p><ul class="insights">' +
       ins(pct(I.expiry_with_nearby_stockout_share), "of expiries happened while a facility within 15 km had <b>run out of the same medicine</b>.") +
       ins(pct(I.dispensing_understates_demand_by), "of demand is <b>missing from dispensing records</b>, because nothing is recorded while shelves are empty.") +
-      "</ul></div></div>" +
+      '</ul><a class="cta push" href="#" data-tab-link="transfers"><span>Review this month\'s ' + TR.length + ' moves</span><span class="arr">&rarr;</span></a></div></div>' +
       '<div class="card mt"><h2>Replaying the last six months with Pronta <span class="small muted">(simulated test)</span></h2><div class="grid g4">' +
       mini("Expired stock", naira(c0.expired_value), naira(p.expired_value), 1 - p.expired_value / c0.expired_value) +
       mini("Stockout days", n0(c0.stockout_days), n0(p.stockout_days), 1 - p.stockout_days / c0.stockout_days) +
@@ -187,7 +206,7 @@
     var h = "<h1>Recommended moves</h1>" +
       '<p class="sub">Each move sends stock that would expire unused, or that is far more than a facility needs, to a facility within ' + D.params.max_km + ' km that can use it. Every move is worth at least ' + D.params.min_ratio + 'x its courier cost. A pharmacist approves or rejects each one.</p>' +
       '<div class="card"><div class="tally"><div><div class="small muted">Approved</div><div class="v">' + ap + (ap === 1 ? " move · " : " moves · ") + naira(apv) + '</div></div><div><div class="small muted">Courier cost</div><div class="v">' + naira(apc) + '</div></div><div><div class="small muted">Rejected</div><div class="v">' + rj + '</div></div><div style="flex:1"></div>' +
-      '<button class="btn primary" data-act="export"' + (ap ? "" : " disabled") + '>Download approved transfer notes (CSV)</button><button class="btn ghost" data-act="reset">Reset</button></div></div>' +
+      '<button class="btn primary" data-act="export"' + (ap ? "" : " disabled") + '>Download transfer notes (CSV)</button><button class="btn ghost" data-act="reset">Reset</button></div></div>' +
       '<div class="toolbar mt"><select data-tf="item">' + opt("", "All medicines", state.tf.item) + IT.map(function (it, k) { return opt(String(k), it.name, state.tf.item); }).join("") + "</select>" +
       '<select data-tf="lga">' + opt("", "All LGAs", state.tf.lga) + lgas().map(function (l) { return opt(l, l, state.tf.lga); }).join("") + "</select>" +
       '<select data-tf="reason">' + opt("", "All reasons", state.tf.reason) + Object.keys(REASON_LABEL).map(function (r) { return opt(r, REASON_LABEL[r], state.tf.reason); }).join("") + "</select>" +
@@ -279,14 +298,14 @@
     var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.bv, r.pv); })) || 1;
     var h = "<h1>" + esc(D.generated_for) + " orders</h1>" +
       '<p class="sub">Current practice orders up to four months of a habit-based estimate and counts everything on the shelf, even stock about to expire. Pronta orders enough to last until the following delivery, plus a 25% buffer, using the forecast and counting only usable stock.</p>' +
-      '<div class="grid g3">' + kpi("blue", "Current practice would spend", naira(T.ordB), "across 40 facilities") + kpi("teal", "Pronta's order costs", naira(T.ordP), "the same facilities and medicines") +
-      kpi("teal", "Difference", naira(T.ordB - T.ordP), pct(1 - T.ordP / T.ordB) + " less this cycle") + "</div>" +
-      '<div class="card mt"><div class="tablewrap"><table><thead><tr><th>Medicine</th><th class="n">Current practice</th><th class="n">Pronta</th><th style="width:34%">Value</th><th class="n">Difference</th></tr></thead><tbody>' +
+      '<div class="grid g3 kpis">' + kpi("slate", "Current practice would spend", naira(T.ordB), "across " + FAC.length + " facilities") + kpi("teal", "Pronta would spend", naira(T.ordP), "the same facilities and medicines") +
+      kpi("teal", "Saved this cycle", naira(T.ordB - T.ordP), pct(1 - T.ordP / T.ordB) + " less than current practice") + "</div>" +
+      '<div class="card mt"><div class="keyline" style="margin:0 0 6px"><span><i style="background:var(--slate)"></i>Current practice</span><span><i style="background:var(--teal)"></i>Pronta</span></div><div class="tablewrap"><table><thead><tr><th>Medicine</th><th class="n">Current practice</th><th class="n">Pronta</th><th style="width:34%">Value</th><th class="n">Difference</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return "<tr><td>" + esc(r.it.name) + '<div class="small muted">' + esc(r.it.unit) + '</div></td><td class="n">' + n0(r.b) + '</td><td class="n"><b>' + n0(r.p) + "</b></td><td>" +
-          '<div class="bar" title="Current practice"><i style="width:' + (100 * r.bv / max) + '%;background:#9aa0a6"></i></div><div class="bar" style="margin-top:4px" title="Pronta"><i style="width:' + (100 * r.pv / max) + '%"></i></div></td>' +
-          '<td class="n">' + (r.bv - r.pv >= 0 ? "" : "+") + naira(Math.abs(r.bv - r.pv), false) + (r.bv - r.pv < 0 ? '<div class="small muted">more</div>' : '<div class="small muted">less</div>') + "</td></tr>";
-      }).join("") + '</tbody></table></div><p class="small muted">Grey bar: current practice. Green bar: Pronta. Pronta orders more where a facility is about to run short, and less where stock is already sitting unused.</p></div>';
+          '<div class="bar" title="Current practice"><i style="width:' + (100 * r.bv / max) + '%;background:var(--slate)"></i></div><div class="bar" style="margin-top:4px" title="Pronta"><i style="width:' + (100 * r.pv / max) + '%"></i></div></td>' +
+          '<td class="n diff"><b>' + nairaK(r.bv - r.pv) + '</b> <span class="small muted">' + (r.bv - r.pv < 0 ? "more" : "less") + "</span></td></tr>";
+      }).join("") + '</tbody></table></div><p class="small muted" style="margin-bottom:0">Bars show the value of each order. Pronta orders more where a facility is about to run short, and less where stock is already sitting unused.</p></div>';
     view.innerHTML = h;
   }
 
@@ -296,30 +315,30 @@
     var ser = function (k) { return [{ name: "Current practice", values: B.current[k], color: COLORS.grey }, { name: "Pronta", values: B.pronta[k], color: COLORS.teal }]; };
     var h = "<h1>Impact in our test network: June to November 2026, replayed</h1>" +
       '<p class="sub">All figures on this page come from the simulated test network. We replayed the last six months twice from the same starting stock, with the same patients, supplier shortfalls and unrequested deliveries. The only difference is who made the decisions.</p>' +
-      '<div class="grid g3">' +
-      kpi("amber", "Stock burned as expired", naira(p.expired_value), "down from " + naira(c0.expired_value) + " (" + pct(1 - p.expired_value / c0.expired_value) + " less)") +
-      kpi("amber", "Pharmaceutical waste", n0(p.expired_kg) + " kg", "down from " + n0(c0.expired_kg) + " kg to incinerate") +
-      kpi("red", "Stockout days", n0(p.stockout_days), "down from " + n0(c0.stockout_days) + " (" + pct(1 - p.stockout_days / c0.stockout_days) + " less)") +
+      '<div class="grid g3 kpis">' +
+      kpi("teal", "Stock burned as expired", naira(p.expired_value), "down from " + naira(c0.expired_value) + " (" + pct(1 - p.expired_value / c0.expired_value) + " less)") +
+      kpi("teal", "Pharmaceutical waste", n0(p.expired_kg) + " kg", "down from " + n0(c0.expired_kg) + " kg to incinerate") +
+      kpi("teal", "Stockout days", n0(p.stockout_days), "down from " + n0(c0.stockout_days) + " (" + pct(1 - p.stockout_days / c0.stockout_days) + " less)") +
       kpi("teal", "More patient requests met", n0(c0.unmet_units - p.unmet_units), "demand met rises from " + pct(c0.service_level) + " to " + pct(p.service_level)) +
-      kpi("blue", "Procurement spend", naira(p.procured_value), "down from " + naira(c0.procured_value) + " (" + pct(1 - p.procured_value / c0.procured_value) + " less)") +
-      kpi("teal", "Cost of the moves", naira(p.courier_cost), n0(p.trips) + " courier trips, " + n0(p.courier_km) + " km in total") + "</div>" +
+      kpi("teal", "Procurement spend", naira(p.procured_value), "down from " + naira(c0.procured_value) + " (" + pct(1 - p.procured_value / c0.procured_value) + " less)") +
+      kpi("slate", "Cost of the moves", naira(p.courier_cost), n0(p.trips) + " courier trips, " + n0(p.courier_km) + " km in total") + "</div>" +
       '<div class="grid g3 mt"><div class="card"><h3>Expired stock per month (₦)</h3>' + lineChart({ labels: B.months, series: ser("expired_value"), fmt: fmtM, w: 420, h: 250 }) + "</div>" +
       '<div class="card"><h3>Stockout days per month</h3>' + lineChart({ labels: B.months, series: ser("stockout_days"), w: 420, h: 250 }) + "</div>" +
       '<div class="card"><h3>Stock held at month end (₦)</h3>' + lineChart({ labels: B.months, series: ser("inventory_value"), fmt: fmtM, w: 420, h: 250 }) + "</div></div>";
     var names = Object.keys(sc);
     h += '<div class="card mt"><h2>Which lever does what</h2><div class="tablewrap"><table><thead><tr><th>Scenario</th><th class="n">Expired</th><th class="n">Stockout days</th><th class="n">Demand met</th><th class="n">Procurement</th><th class="n">Courier</th></tr></thead><tbody>' +
-      names.map(function (k) { var s = sc[k]; return "<tr><td>" + esc(k) + '</td><td class="n">' + naira(s.expired_value) + '</td><td class="n">' + n0(s.stockout_days) + '</td><td class="n">' + pct(s.service_level) + '</td><td class="n">' + naira(s.procured_value) + '</td><td class="n">' + naira(s.courier_cost) + "</td></tr>"; }).join("") +
+      names.map(function (k) { var s = sc[k]; return "<tr" + (k === "Pronta" ? ' class="hl"' : "") + "><td>" + esc(k) + '</td><td class="n">' + naira(s.expired_value) + '</td><td class="n">' + n0(s.stockout_days) + '</td><td class="n">' + pct(s.service_level) + '</td><td class="n">' + naira(s.procured_value) + '</td><td class="n">' + naira(s.courier_cost) + "</td></tr>"; }).join("") +
       '</tbody></table></div><p class="callout mt">Better orders alone cut procurement but barely touch expiry, because in our test network most expired stock arrives unrequested. Transfers are what rescue it. With forecasts made 30% noisier on purpose, the results hold, so the gain does not depend on a perfect model.</p></div>';
     var R = D.real_validation;
     if (R) {
       var rmax = 0; R.by_group.forEach(function (g) { rmax = Math.max(rmax, g.avg3, g.pronta, g.last_year); });
-      h += '<div class="card mt" style="border-top:3px solid var(--teal)"><h2>Tested on real pharmacy sales</h2>' +
+      h += '<div class="card mt"><h2>Tested on real pharmacy sales<span class="tag">Real data</span></h2>' +
         '<p class="small muted">Real dispensing data: monthly sales of 8 medicine groups from one pharmacy\'s point-of-sale system, 2014 to 2019 (Kaggle "Pharma sales data", CC BY-NC 4.0). Each month from ' + esc(R.test_from.slice(0, 7)) + ' to ' + esc(R.test_to.slice(0, 7)) + ', the model was retrained on the past only and forecast 0 to 3 months ahead: ' + n0(R.n_forecasts) + ' real forecasts.</p>' +
-        '<div class="grid g3">' + kpi("teal", "Pronta's forecast error", pct(R.wape_pronta), pct(R.improvement_vs_avg3) + " less than the 3-month average") +
-        kpi("blue", "3-month average", pct(R.wape_avg3), "what store-keepers typically use") + kpi("blue", "Same month last year", pct(R.wape_last_year), "a simple seasonal rule") + "</div>" +
-        '<div class="tablewrap mt"><table><thead><tr><th>Medicine group</th><th style="width:44%">Error</th><th class="n">3-month average</th><th class="n">Pronta</th></tr></thead><tbody>' +
+        '<div class="grid g3 kpis">' + kpi("teal", "Pronta's forecast error", pct(R.wape_pronta), pct(R.improvement_vs_avg3) + " less than the 3-month average") +
+        kpi("slate", "3-month average", pct(R.wape_avg3), "what store-keepers typically use") + kpi("slate", "Same month last year", pct(R.wape_last_year), "a simple seasonal rule") + "</div>" +
+        '<div class="mt"><div class="keyline"><span><i style="background:var(--slate)"></i>3-month average</span><span><i style="background:var(--teal)"></i>Pronta</span></div></div><div class="tablewrap"><table><thead><tr><th>Medicine group</th><th style="width:44%">Error</th><th class="n">3-month average</th><th class="n">Pronta</th></tr></thead><tbody>' +
         R.by_group.slice().sort(function (a, b) { return (b.avg3 - b.pronta) - (a.avg3 - a.pronta); }).map(function (g) {
-          return "<tr><td>" + esc(g.name) + '</td><td><div class="bar"><i style="width:' + (100 * g.avg3 / rmax) + '%;background:#9aa0a6"></i></div><div class="bar" style="margin-top:4px"><i style="width:' + (100 * g.pronta / rmax) + '%"></i></div></td><td class="n">' + pct(g.avg3) + '</td><td class="n"><b>' + pct(g.pronta) + "</b></td></tr>";
+          return "<tr><td>" + esc(g.name) + '</td><td><div class="bar"><i style="width:' + (100 * g.avg3 / rmax) + '%;background:var(--slate)"></i></div><div class="bar" style="margin-top:4px"><i style="width:' + (100 * g.pronta / rmax) + '%"></i></div></td><td class="n">' + pct(g.avg3) + '</td><td class="n"><b>' + pct(g.pronta) + "</b></td></tr>";
         }).join("") + '</tbody></table></div><p class="callout mt">The biggest gains are on medicines whose demand swings with the seasons, where a 3-month average is always a step behind. For a few steady groups the simple average did as well, so Pronta can keep the simple rule there and use its model where it pays.</p></div>';
     }
     var A = D.accuracy, maxw = 0; A.by_item.forEach(function (r) { maxw = Math.max(maxw, r.wape_naive, r.wape_ml); });
@@ -327,13 +346,13 @@
     var wins = sorted.filter(function (r) { return r.wape_ml < r.wape_naive; }).length, rest = sorted.length - wins;
     var worst = 0; sorted.forEach(function (r) { worst = Math.max(worst, r.wape_ml - r.wape_naive); });
     var nameOf = function (id) { return IT.filter(function (x) { return x.id === id; })[0].name; }, best = sorted[0];
-    h += '<div class="card mt"><h2>Forecast accuracy in the simulated network</h2><p class="small muted">Weighted absolute percentage error against true demand, 0 to 3 months ahead, June to November 2026. Lower is better.</p>' +
-      '<div class="grid g3">' + kpi("teal", "Overall forecast error", pct(A.wape_ml), "against " + pct(A.wape_naive) + " for a 3-month average (" + pct(A.improvement) + " less)") +
+    h += '<div class="card mt"><h2>Forecast accuracy in the simulated network<span class="tag" style="background:#eef2f4;color:var(--muted)">Simulated</span></h2><p class="small muted">Weighted absolute percentage error against true demand, 0 to 3 months ahead, June to November 2026. Lower is better.</p>' +
+      '<div class="grid g3 kpis">' + kpi("teal", "Overall forecast error", pct(A.wape_ml), "against " + pct(A.wape_naive) + " for a 3-month average (" + pct(A.improvement) + " less)") +
       kpi("teal", "Medicines where Pronta did better", wins + " of " + sorted.length, rest ? "the other " + rest + " within " + Math.max(1, Math.round(worst * 100)) + " point" + (Math.round(worst * 100) > 1 ? "s" : "") + " of the average" : "every medicine") +
-      kpi("blue", "Biggest gain", esc(nameOf(best.item)), pct(best.wape_naive) + " error down to " + pct(best.wape_ml)) + "</div>" +
-      '<details class="more"><summary>Show all ' + sorted.length + ' medicines</summary><div class="tablewrap"><table><thead><tr><th>Medicine</th><th style="width:50%">Error</th><th class="n">3-month average</th><th class="n">Pronta</th></tr></thead><tbody>' +
+      kpi("teal", "Biggest gain", esc(nameOf(best.item)), pct(best.wape_naive) + " error down to " + pct(best.wape_ml)) + "</div>" +
+      '<details class="more"><summary>Show all ' + sorted.length + ' medicines</summary><div class="keyline"><span><i style="background:var(--slate)"></i>3-month average</span><span><i style="background:var(--teal)"></i>Pronta</span></div><div class="tablewrap"><table><thead><tr><th>Medicine</th><th style="width:50%">Error</th><th class="n">3-month average</th><th class="n">Pronta</th></tr></thead><tbody>' +
       sorted.map(function (r) {
-        return "<tr><td>" + esc(nameOf(r.item)) + '</td><td><div class="bar"><i style="width:' + (100 * r.wape_naive / maxw) + '%;background:#9aa0a6"></i></div><div class="bar" style="margin-top:4px"><i style="width:' + (100 * r.wape_ml / maxw) + '%"></i></div></td><td class="n">' + pct(r.wape_naive) + '</td><td class="n"><b>' + pct(r.wape_ml) + "</b></td></tr>";
+        return "<tr><td>" + esc(nameOf(r.item)) + '</td><td><div class="bar"><i style="width:' + (100 * r.wape_naive / maxw) + '%;background:var(--slate)"></i></div><div class="bar" style="margin-top:4px"><i style="width:' + (100 * r.wape_ml / maxw) + '%"></i></div></td><td class="n">' + pct(r.wape_naive) + '</td><td class="n"><b>' + pct(r.wape_ml) + "</b></td></tr>";
       }).join("") + "</tbody></table></div></details></div>";
     view.innerHTML = h;
   }
