@@ -159,12 +159,16 @@ Government systems show stock, private platforms decide for the pharmacies they 
 
 ## Proposed pricing
 
-| | Price (proposed) | Simulated saving a year | Return |
-|---|---|---|---|
-| PHC | ₦50,000 a month (about $37) | ₦3.5m | about 6x |
-| Secondary or tertiary hospital | ₦150,000 a month (about $110) | ₦9.8m | about 5x |
+**₦25,000 per facility per month** (PHC or hospital; about $18), plus ₦200,000 one-time setup per facility (training and the first stock count), waived in the pilot. Annual contract after a free 3-month pilot.
 
-Plus ₦200,000 one-time setup per facility (training and the first stock count), waived in the pilot. For comparison, Lagos clinics pay ₦30,000 to ₦120,000 a month for health software in 2026 (DokiTab listing on GoodFirms; Kolonell), and mSupply charges $16 to $25 per store per month for support alone (mSupply pricing page). All 359 Lagos public facilities would come to about ₦256m a year. Savings by facility type come from `scripts/price_check.py`, which replays the six-month backtest and writes `data/processed/saving_by_facility_type.csv`. Exchange rate: ₦1,358 per US dollar (CBN, 17 Nov 2026).
+| | Per facility a year (simulated) |
+|---|---|
+| Fee | ₦300,000 |
+| Expired stock avoided, recurring | ₦0.72m (PHC), ₦0.76m (hospital) |
+| Return on the fee from expired stock alone, after courier costs | 2.1x (PHC), 2.3x (hospital) |
+| Excess stock freed, once, in year 1 | ₦3.3m (more than 10 years of fees) |
+
+Only expired stock avoided is counted as a recurring saving; the fall in stock held (₦258m to ₦128m across the 40 simulated facilities) is counted once. All 359 Lagos public facilities would come to about ₦108m a year (about $79k) plus ₦72m one-time setup. For comparison, mSupply's optional support for its free stock app costs $16 to $25 per store per month (mSupply pricing page). Savings by facility type come from `scripts/price_check.py`, which replays the six-month backtest and writes `data/processed/saving_by_facility_type.csv`. Exchange rate: ₦1,358 per US dollar (CBN, 17 Nov 2026). Prices are our proposal, to be tested in the pilot.
 
 ## Team
 
