@@ -196,12 +196,20 @@
     if (!list.length) h += '<div class="card empty">No moves match these filters.</div>';
     list.slice(0, state.tShown).forEach(function (t) {
       var it = IT[t.item], d = decisions[t.id];
-      h += '<div class="card tcard ' + (d || "") + '"><div><div class="route">' + esc(FAC[t.src].name) + '<span class="arrow">&rarr;</span>' + esc(FAC[t.dst].name) + "</div>" +
-        '<div class="meta"><span>' + chip(t.reason, REASON_LABEL[t.reason]) + "</span><span><b>" + n0(t.qty) + " " + esc(it.units) + "</b> " + esc(it.name) + "</span><span>Usable until <b>" + esc(t.expiry) + "</b></span><span><b>" + t.km.toFixed(0) + " km</b></span><span>Worth <b>" + naira(t.value, false) + "</b></span><span>Courier <b>" + (t.cost ? naira(t.cost, false) : "same trip") + "</b></span></div>" +
-        '<p class="why">' + esc(t.explanation) + "</p></div>" +
-        '<div class="actions"><button class="btn ' + (d === "approved" ? "on" : "primary") + '" data-act="approve" data-id="' + t.id + '">' + (d === "approved" ? "Approved" : "Approve") + "</button>" +
+      var fact = function (l, v) { return '<div class="fact"><div class="fl">' + l + '</div><div class="fv">' + v + "</div></div>"; };
+      h += '<div class="card tcard ' + (d || "") + '">' +
+        '<div class="thead"><div>' + chip(t.reason, REASON_LABEL[t.reason]) +
+        '<div class="route">' + esc(FAC[t.src].name) + '<span class="arrow">&rarr;</span>' + esc(FAC[t.dst].name) + "</div></div>" +
+        '<div class="worth"><div class="wv">' + naira(t.value, false) + '</div><div class="wl">of stock put to use</div></div></div>' +
+        '<div class="facts">' +
+        fact("Medicine", "<b>" + n0(t.qty) + " " + esc(it.units) + "</b> " + esc(it.name)) +
+        fact("Usable until", "<b>" + esc(t.expiry) + "</b>") +
+        fact("Distance", "<b>" + t.km.toFixed(0) + " km</b>") +
+        fact("Courier", "<b>" + (t.cost ? naira(t.cost, false) : "same trip") + "</b>") + "</div>" +
+        '<div class="tfoot"><p class="why">' + esc(t.explanation) + "</p>" +
+        '<div class="actions"><a class="btn link" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(waText(t)) + '">Send on WhatsApp</a>' +
         '<button class="btn ' + (d === "rejected" ? "off" : "") + '" data-act="reject" data-id="' + t.id + '">' + (d === "rejected" ? "Rejected" : "Reject") + "</button>" +
-        '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(waText(t)) + '">Send on WhatsApp</a></div></div>';
+        '<button class="btn ' + (d === "approved" ? "on" : "primary") + '" data-act="approve" data-id="' + t.id + '">' + (d === "approved" ? "Approved" : "Approve") + "</button></div></div></div>";
     });
     if (list.length > state.tShown) h += '<div style="text-align:center" class="mt"><button class="btn" data-act="more">Show ' + Math.min(20, list.length - state.tShown) + " more</button></div>";
     view.innerHTML = h;
