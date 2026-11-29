@@ -5,18 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pronta · The right medicine, ready where it's needed</title>
 <meta name="description" content="Pronta finds medicines that will expire unused, moves them to nearby facilities that are running short, and right-sizes orders. SDG 12, 10Alytics Global Hackathon 2026.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f766e'/><path d='M10 23V9h7a5 5 0 010 10h-4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='10' fill='%230F2B3D'/><path d='M10.5 25.5C10.5 16 16 10.5 25.5 10.5' stroke='%239ADBD0' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-dasharray='0.01 3.7'/><circle cx='10.5' cy='25.5' r='3.6' fill='%232E8C8C'/><circle cx='25.5' cy='10.5' r='3.6' fill='%239ADBD0'/></svg>">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">
-    <svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f766e"/><path d="M10 23V9h7a5 5 0 010 10h-4" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
-    <div>
-      <div class="wordmark">Pronta</div>
-      <div class="tagline">The right medicine, ready where it's needed</div>
-    </div>
-  </div>
+  <a class="brand" href="#overview" data-tab-link="overview" title="Pronta: the right medicine, ready where it's needed">
+    <svg viewBox="0 0 36 36" class="logo" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0F2B3D"/><path d="M10.5 25.5C10.5 16 16 10.5 25.5 10.5" stroke="#9ADBD0" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-dasharray="0.01 3.7"/><circle cx="10.5" cy="25.5" r="3.6" fill="#2E8C8C"/><circle cx="25.5" cy="10.5" r="3.6" fill="#9ADBD0"/></svg>
+    <span class="wordmark">Pronta</span>
+  </a>
   <nav class="tabs" id="tabs" aria-label="Sections">
     <button data-tab="overview" class="active">Overview</button>
     <button data-tab="transfers">Transfers <span class="pill" id="tcount"></span></button>
@@ -24,8 +21,8 @@
     <button data-tab="orders">Orders</button>
     <button data-tab="impact">Impact</button>
     <button data-tab="about">How it works</button>
-    <a class="tablink" href="/report">Case data report</a>
   </nav>
+  <a class="reportlink" href="/report">Case data report <span aria-hidden="true">&#8599;</span></a>
 </header>
 <div class="banner">Pilot network of 40 fictional facilities in 10 Lagos LGAs. All stock data is simulated. <a href="#" data-tab-link="about">Why</a></div>
 <main id="view" tabindex="-1"></main>
